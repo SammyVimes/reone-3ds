@@ -52,9 +52,6 @@ static constexpr float kMaxSystemCursorSide = 256.0f;
 // The texture's image, \p scale window units per pixel, with a copy
 // \p density times as large. The texture's first row is the image's bottom.
 static SDL_Cursor *newSystemCursor(Context &context, Texture &texture, glm::vec2 scale, float density) {
-#ifdef R_NULL_GRAPHICS
-    return nullptr;
-#else
     const int width = texture.width();
     const int height = texture.height();
     if (!texture.is2D() || width <= 0 || height <= 0) {
@@ -66,9 +63,10 @@ static SDL_Cursor *newSystemCursor(Context &context, Texture &texture, glm::vec2
     if (!(width * scale.x * largest <= kMaxSystemCursorSide && height * scale.y * largest <= kMaxSystemCursorSide)) {
         return nullptr;
     }
-    std::vector<uint8_t> pixels(4 * static_cast<size_t>(width) * height);
-    context.bindTexture(texture);
-    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    auto pixels = context.readCursorPixels(texture);
+    if (pixels.empty()) {
+        return nullptr;
+    }
 
     SDL_Surface *image = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
     if (!image) {
@@ -99,7 +97,6 @@ static SDL_Cursor *newSystemCursor(Context &context, Texture &texture, glm::vec2
     }
     SDL_DestroySurface(image);
     return cursor;
-#endif
 }
 
 bool Cursor::showAsSystemCursor(glm::vec2 scale, float density) {

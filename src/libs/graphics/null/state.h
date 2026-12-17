@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020-2023 The reone project contributors
+ * Copyright (c) 2026 The reone project contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,14 +17,24 @@
 
 #pragma once
 
-#include "types.h"
+namespace reone::graphics::backend {
 
-namespace reone {
+struct ContextState {};
 
-namespace graphics {
+struct MeshState {};
 
-uint32_t getInternalPixelFormatGL(PixelFormat format);
+struct TextureState {};
 
-} // namespace graphics
+struct FramebufferState {};
 
-} // namespace reone
+struct RenderbufferState {};
+
+struct ShaderState {};
+
+struct ShaderProgramState {};
+
+struct UniformBufferState {};
+
+struct WindowState {};
+
+} // namespace reone::graphics::backend

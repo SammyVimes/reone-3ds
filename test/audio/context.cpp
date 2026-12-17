@@ -8,6 +8,7 @@
 #include "reone/audio/source.h"
 
 #include "al.h"
+#include "../../src/libs/audio/openal/access.h"
 #ifdef R_ENABLE_EFX
 #define AL_ALEXT_PROTOTYPES
 #include "alext.h"
@@ -144,7 +145,7 @@ TEST(AudioContext, attaches_and_detaches_a_source_s_reverb_send_and_obstruction)
     }
     AudioSource source(silentClip(), 1.0f, false, glm::vec3(0.0f));
     source.init();
-    ASSERT_NE(source.alSource(), 0u);
+    ASSERT_NE(BackendAccess::sourceName(source), 0u);
 
     context.setReverbSend(source, 0.5f);
     EXPECT_EQ(alGetError(), AL_NO_ERROR);
@@ -171,12 +172,12 @@ TEST(AudioContext, gives_a_source_air_absorption) {
     }
     AudioSource source(silentClip(), 1.0f, false, glm::vec3(0.0f));
     source.init();
-    ASSERT_NE(source.alSource(), 0u);
+    ASSERT_NE(BackendAccess::sourceName(source), 0u);
 
     context.setAirAbsorption(source, 1.0f);
 
     float factor = 0.0f;
-    alGetSourcef(source.alSource(), AL_AIR_ABSORPTION_FACTOR, &factor);
+    alGetSourcef(BackendAccess::sourceName(source), AL_AIR_ABSORPTION_FACTOR, &factor);
     EXPECT_FLOAT_EQ(factor, 1.0f);
     EXPECT_EQ(alGetError(), AL_NO_ERROR);
 #endif
@@ -191,15 +192,15 @@ TEST(AudioContext, stops_a_source_attenuating_with_distance) {
     }
     AudioSource source(silentClip(), 1.0f, false, glm::vec3(5.0f, 0.0f, 0.0f));
     source.init();
-    ASSERT_NE(source.alSource(), 0u);
+    ASSERT_NE(BackendAccess::sourceName(source), 0u);
 
     context.stopDistanceAttenuation(source);
 
     float rolloff = -1.0f;
-    alGetSourcef(source.alSource(), AL_ROLLOFF_FACTOR, &rolloff);
+    alGetSourcef(BackendAccess::sourceName(source), AL_ROLLOFF_FACTOR, &rolloff);
 #ifdef R_ENABLE_EFX
     ALint model = 0;
-    alGetSourcei(source.alSource(), AL_DISTANCE_MODEL, &model);
+    alGetSourcei(BackendAccess::sourceName(source), AL_DISTANCE_MODEL, &model);
     EXPECT_EQ(model, AL_NONE);
     EXPECT_FLOAT_EQ(rolloff, 1.0f);
 #else

@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "reone/system/types.h"
 
 #include "attachment.h"
@@ -33,7 +35,7 @@ enum class TextureType {
     CubeMapArray
 };
 
-class Texture : public IAttachment, public std::enable_shared_from_this<Texture>, boost::noncopyable {
+class Texture : public IAttachment, public std::enable_shared_from_this<Texture>, boost::noncopyable, private backend::TextureState {
 public:
     enum class Filtering {
         Nearest,
@@ -199,13 +201,9 @@ public:
 
     // END Pixels
 
-    // OpenGL
-
-    uint32_t nameGL() const { return _nameGL; }
-
-    // END OpenGL
-
 private:
+    friend class Framebuffer;
+
     std::string _name;
     TextureType _type;
     Properties _properties;
@@ -220,30 +218,10 @@ private:
     /** A cube map's frames after this one (setCubeFrames). */
     std::vector<std::shared_ptr<Texture>> _cubeFrames;
 
-    // OpenGL
-
-    uint32_t _nameGL {0};
-
-    // END OpenGL
-
-    void configure();
+    struct Upload;
+    void initStorage();
     void refresh();
-
-    void configure2D();
-    void configureCubeMap();
-
-    int refresh2D();
-    void refresh2DArray();
-    int refreshCubeMap();
-    void refreshCubeMapArray();
-    /**
-     * Uploads a layer's base level and any levels it shipped, and returns how
-     * many. A null layer allocates an empty base level.
-     */
-    int uploadLayer(uint32_t target, const Layer *layer);
-    void uploadLevel(uint32_t target, int level, int width, int height, const ByteBuffer *pixels);
-
-    uint32_t getTargetGL() const;
+    void readPixels(void *pixels) const;
 };
 
 } // namespace graphics

@@ -15,7 +15,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "reone/graphics/pixelutil.h"
+#include "glad/gl.h"
+
+#include "pixelutil.h"
 
 namespace reone {
 

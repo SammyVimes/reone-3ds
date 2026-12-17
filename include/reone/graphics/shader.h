@@ -17,13 +17,15 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "types.h"
 
 namespace reone {
 
 namespace graphics {
 
-class Shader : boost::noncopyable {
+class Shader : boost::noncopyable, private backend::ShaderState {
 public:
     Shader(ShaderType type, std::list<std::string> sources) :
         _type(type),
@@ -35,19 +37,13 @@ public:
     void init();
     void deinit();
 
-    uint32_t nameGL() const { return _nameGL; }
-
 private:
+    friend class ShaderProgram;
+
     ShaderType _type;
     std::list<std::string> _sources;
 
     bool _inited {false};
-
-    // OpenGL
-
-    uint32_t _nameGL {0};
-
-    // END OpenGL
 };
 
 } // namespace graphics

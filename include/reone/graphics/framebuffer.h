@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "attachment.h"
 #include "types.h"
 
@@ -27,7 +29,7 @@ namespace graphics {
 class Renderbuffer;
 class Texture;
 
-class Framebuffer : boost::noncopyable {
+class Framebuffer : boost::noncopyable, private backend::FramebufferState {
 public:
     enum class Attachment {
         Color,
@@ -63,15 +65,9 @@ public:
 
     void checkCompleteness();
 
-    // OpenGL
-
-    uint32_t nameGL() const {
-        return _nameGL;
-    }
-
-    // END OpenGL
-
 private:
+    friend class Context;
+
     bool _inited {false};
 
     std::vector<std::shared_ptr<IAttachment>> _colors;
@@ -79,12 +75,6 @@ private:
     std::shared_ptr<IAttachment> _depthStencil;
 
     void configure();
-
-    // OpenGL
-
-    uint32_t _nameGL {0};
-
-    // END OpenGL
 };
 
 } // namespace graphics

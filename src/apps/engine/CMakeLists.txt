@@ -18,11 +18,13 @@ set(ENGINE_SOURCE_DIR ${CMAKE_SOURCE_DIR}/src/apps/engine)
 set(ENGINE_HEADERS
     ${ENGINE_SOURCE_DIR}/console.h
     ${ENGINE_SOURCE_DIR}/engine.h
+    ${ENGINE_SOURCE_DIR}/imguirenderer.h
     ${ENGINE_SOURCE_DIR}/options.h
     ${ENGINE_SOURCE_DIR}/optionsparser.h
     ${ENGINE_SOURCE_DIR}/profiler.h)
 
-set(ENGINE_HEADERS
+set(ENGINE_SOURCES
+    ${GRAPHICS_IMPL}/imguirenderer.cpp
     ${CMAKE_SOURCE_DIR}/src/apps/highperfgfx.cpp
     ${ENGINE_SOURCE_DIR}/console.cpp
     ${ENGINE_SOURCE_DIR}/engine.cpp
@@ -31,7 +33,7 @@ set(ENGINE_HEADERS
     ${ENGINE_SOURCE_DIR}/profiler.cpp)
 
 if(WIN32)
-    list(APPEND ENGINE_HEADERS ${CMAKE_SOURCE_DIR}/assets/reone.rc)
+    list(APPEND ENGINE_SOURCES ${CMAKE_SOURCE_DIR}/assets/reone.rc)
 endif()
 
 add_library(imgui STATIC
@@ -41,11 +43,11 @@ add_library(imgui STATIC
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
     ${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp)
-if(NOT NINTENDO_3DS)
+if(GRAPHICS_BACKEND STREQUAL "OPENGL")
     target_sources(imgui PRIVATE ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp)
 endif()
 
-add_executable(engine ${ENGINE_HEADERS} ${ENGINE_HEADERS} ${CLANG_FORMAT_PATH})
+add_executable(engine ${ENGINE_HEADERS} ${ENGINE_SOURCES} ${CLANG_FORMAT_PATH})
 set_target_properties(engine PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}$<$<CONFIG:Debug>:/debug>/bin)
 target_precompile_headers(engine PRIVATE ${CMAKE_SOURCE_DIR}/src/pch.h)
 target_link_libraries(engine PRIVATE game Boost::program_options imgui)

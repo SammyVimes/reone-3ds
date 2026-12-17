@@ -45,14 +45,6 @@ ObstructionLowpass obstructionLowpass(float obstruction) {
     return {std::pow(10.0f, lowsDb / 20.0f), std::pow(10.0f, (highsDb - lowsDb) / 20.0f)};
 }
 
-bool AudioSource::isWithinRange(const glm::vec3 &listener) const {
-    return !_position || !_cutoffDistance || isWithinRange(*_position, *_cutoffDistance, listener);
-}
-
-bool AudioSource::isWithinRange(const glm::vec3 &position, float cutoffDistance, const glm::vec3 &listener) {
-    return glm::length(listener - position) <= cutoffDistance;
-}
-
 float randomPitch(float variance) {
     const float clamped = std::clamp(variance, 0.0f, 1.0f);
     if (clamped <= 0.0f) {

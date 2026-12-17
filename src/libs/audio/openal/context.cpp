@@ -17,7 +17,7 @@
 
 #include "reone/audio/context.h"
 
-#include "reone/audio/source.h"
+#include "access.h"
 #include "reone/system/logutil.h"
 #include "reone/system/threadutil.h"
 
@@ -38,6 +38,10 @@ namespace reone {
 namespace audio {
 
 static_assert(std::is_same_v<ALuint, uint32_t>, "the context hands its uint32_t names to OpenAL as ALuint");
+
+bool Context::rendersObstruction() const {
+    return _obstructionFilter != 0;
+}
 
 void Context::init() {
     checkMainThread();
@@ -176,7 +180,7 @@ void Context::setReverbOn(bool on) {
 
 void Context::setReverbSend(AudioSource &source, float gain) {
 #ifdef R_ENABLE_EFX
-    const ALuint name = source.alSource();
+    const ALuint name = BackendAccess::sourceName(source);
     if (_reverbTier == ReverbTier::None || name == 0) {
         return;
     }
@@ -197,7 +201,7 @@ void Context::setReverbSend(AudioSource &source, float gain) {
 // OpenAL measures air absorption by distance times rolloff, so a source
 // kept from attenuating by its distance model still absorbs.
 void Context::stopDistanceAttenuation(AudioSource &source) {
-    const ALuint name = source.alSource();
+    const ALuint name = BackendAccess::sourceName(source);
     if (name == 0) {
         return;
     }
@@ -212,7 +216,7 @@ void Context::stopDistanceAttenuation(AudioSource &source) {
 
 void Context::setObstruction(AudioSource &source, float obstruction) {
 #ifdef R_ENABLE_EFX
-    const ALuint name = source.alSource();
+    const ALuint name = BackendAccess::sourceName(source);
     if (_obstructionFilter == 0 || name == 0) {
         return;
     }
@@ -234,7 +238,7 @@ void Context::setAirAbsorption(AudioSource &source, float factor) {
 #ifdef R_ENABLE_EFX
     // The obstruction filter is made exactly when the device has the
     // effects extension.
-    const ALuint name = source.alSource();
+    const ALuint name = BackendAccess::sourceName(source);
     if (_obstructionFilter == 0 || name == 0) {
         return;
     }

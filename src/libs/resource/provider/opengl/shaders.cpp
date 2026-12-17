@@ -17,6 +17,9 @@
 
 #include "reone/resource/provider/shaders.h"
 
+#include "reone/resource/director.h"
+#include "reone/system/fileutil.h"
+
 #include "reone/graphics/options.h"
 #include "reone/graphics/shaderregistry.h"
 #include "reone/graphics/uniforms.h"
@@ -89,10 +92,26 @@ static const std::string kFragPBRBRDF = "f_pbr_brdf";
 static const std::string kFragPBRPrefilter = "f_pbr_prefilter";
 static const std::string kFragProfiler = "f_profiler";
 
-void Shaders::init() {
-    if (_inited) {
-        return;
+namespace {
+
+class ProgramLoader {
+public:
+    ProgramLoader(const GraphicsOptions &options, IResources &resources) :
+        _graphicsOpt(options), _resources(resources) {
     }
+
+    void load(ShaderRegistry &registry);
+
+private:
+    const GraphicsOptions &_graphicsOpt;
+    IResources &_resources;
+    std::map<std::string, ByteBuffer> _sourceResRefToData;
+
+    std::shared_ptr<Shader> initShader(ShaderType type, std::string resRef);
+    std::shared_ptr<ShaderProgram> initShaderProgram(std::vector<std::shared_ptr<Shader>> shaders);
+};
+
+void ProgramLoader::load(ShaderRegistry &registry) {
 
     // Shaders
     auto vertBillboard = initShader(ShaderType::Vertex, kVertBillboard);
@@ -152,65 +171,55 @@ void Shaders::init() {
     auto fragProfiler = initShader(ShaderType::Fragment, kFragProfiler);
 
     // Shader Programs
-    _shaderRegistry.add(ShaderProgramId::aabbColor, initShaderProgram({vertAABB, fragColor}));
-    _shaderRegistry.add(ShaderProgramId::billboard, initShaderProgram({vertBillboard, fragTexture}));
-    _shaderRegistry.add(ShaderProgramId::retroOpaqueModel, initShaderProgram({vertModel, fragRetroOpaqueModel}));
-    _shaderRegistry.add(ShaderProgramId::retroGrass, initShaderProgram({vertGrass, fragRetroGrass}));
-    _shaderRegistry.add(ShaderProgramId::retroAABB, initShaderProgram({vertAABB, fragRetroAABB}));
-    _shaderRegistry.add(ShaderProgramId::retroWalkmesh, initShaderProgram({vertWalkmesh, fragRetroWalkmesh}));
-    _shaderRegistry.add(ShaderProgramId::pbrAABB, initShaderProgram({vertAABB, fragPBRAABB}));
-    _shaderRegistry.add(ShaderProgramId::pbrCombine, initShaderProgram({vertPassthrough, fragPBRCombine}));
-    _shaderRegistry.add(ShaderProgramId::pbrGrass, initShaderProgram({vertGrass, fragPBRGrass}));
-    _shaderRegistry.add(ShaderProgramId::pbrOpaqueModel, initShaderProgram({vertModel, fragPBROpaqueModel}));
-    _shaderRegistry.add(ShaderProgramId::pbrSSAO, initShaderProgram({vertPassthrough, fragPBRSSAO}));
-    _shaderRegistry.add(ShaderProgramId::pbrSSR, initShaderProgram({vertPassthrough, fragPBRSSR}));
-    _shaderRegistry.add(ShaderProgramId::pbrWalkmesh, initShaderProgram({vertWalkmesh, fragPBRWalkmesh}));
-    _shaderRegistry.add(ShaderProgramId::dirLightShadows, initShaderProgram({vertShadows, geomDirLightShadows, fragNull}));
-    _shaderRegistry.add(ShaderProgramId::mvpColor, initShaderProgram({vertMVP, fragColor}));
-    _shaderRegistry.add(ShaderProgramId::mvpIcon, initShaderProgram({vertMVP, fragIcon}));
-    _shaderRegistry.add(ShaderProgramId::mvpTexture, initShaderProgram({vertMVP, fragTexture}));
-    _shaderRegistry.add(ShaderProgramId::mvpTextureArray, initShaderProgram({vertMVP, fragTextureArray}));
-    _shaderRegistry.add(ShaderProgramId::ndcTexture, initShaderProgram({vertPassthrough, fragTextureNoPerspective}));
-    _shaderRegistry.add(ShaderProgramId::oitBlend, initShaderProgram({vertPassthrough, fragOITBlend}));
-    _shaderRegistry.add(ShaderProgramId::oitModel, initShaderProgram({vertModel, fragOITModel}));
-    _shaderRegistry.add(ShaderProgramId::blendedModelDepth, initShaderProgram({vertModel, fragBlendedModelDepth}));
-    _shaderRegistry.add(ShaderProgramId::oitParticles, initShaderProgram({vertParticles, fragOITParticles}));
-    _shaderRegistry.add(ShaderProgramId::oitProjectedBeam, initShaderProgram({vertMVP, fragOITProjectedBeam}));
-    _shaderRegistry.add(ShaderProgramId::pointLightShadows, initShaderProgram({vertShadows, geomPointLightShadows, fragPointLightShadows}));
-    _shaderRegistry.add(ShaderProgramId::postBoxBlur4, initShaderProgram({vertPassthrough, fragPostBoxBlur4}));
-    _shaderRegistry.add(ShaderProgramId::postFXAA, initShaderProgram({vertPassthrough, fragPostFXAA}));
-    _shaderRegistry.add(ShaderProgramId::postGamma, initShaderProgram({vertPassthrough, fragPostGamma}));
-    _shaderRegistry.add(ShaderProgramId::postGaussianBlur13, initShaderProgram({vertPassthrough, fragPostGaussianBlur13}));
-    _shaderRegistry.add(ShaderProgramId::postGaussianBlur9, initShaderProgram({vertPassthrough, fragPostGaussianBlur9}));
-    _shaderRegistry.add(ShaderProgramId::postMedianFilter3, initShaderProgram({vertPassthrough, fragPostMedianFilter3}));
-    _shaderRegistry.add(ShaderProgramId::postMedianFilter5, initShaderProgram({vertPassthrough, fragPostMedianFilter5}));
-    _shaderRegistry.add(ShaderProgramId::postSharpen, initShaderProgram({vertPassthrough, fragPostSharpen}));
-    _shaderRegistry.add(ShaderProgramId::postSpeedBlur, initShaderProgram({vertPassthrough, fragPostSpeedBlur}));
-    _shaderRegistry.add(ShaderProgramId::postVideoEffect, initShaderProgram({vertPassthrough, fragPostVideoEffect}));
-    _shaderRegistry.add(ShaderProgramId::postDistortionOverlay, initShaderProgram({vertPassthrough, fragPostDistortionOverlay}));
-    _shaderRegistry.add(ShaderProgramId::text, initShaderProgram({vertText, fragText}));
-    _shaderRegistry.add(ShaderProgramId::textBillboard, initShaderProgram({vertTextBillboard, fragText}));
-    _shaderRegistry.add(ShaderProgramId::pbrIrradiance, initShaderProgram({vertMVP, fragIrradiance}));
-    _shaderRegistry.add(ShaderProgramId::brdfLUT, initShaderProgram({vertMVP, fragPBRBRDF}));
-    _shaderRegistry.add(ShaderProgramId::pbrPrefilter, initShaderProgram({vertMVP, fragPBRPrefilter}));
-    _shaderRegistry.add(ShaderProgramId::profiler, initShaderProgram({vertMVP, fragProfiler}));
-
-    _inited = true;
+    registry.add(ShaderProgramId::aabbColor, initShaderProgram({vertAABB, fragColor}));
+    registry.add(ShaderProgramId::billboard, initShaderProgram({vertBillboard, fragTexture}));
+    registry.add(ShaderProgramId::retroOpaqueModel, initShaderProgram({vertModel, fragRetroOpaqueModel}));
+    registry.add(ShaderProgramId::retroGrass, initShaderProgram({vertGrass, fragRetroGrass}));
+    registry.add(ShaderProgramId::retroAABB, initShaderProgram({vertAABB, fragRetroAABB}));
+    registry.add(ShaderProgramId::retroWalkmesh, initShaderProgram({vertWalkmesh, fragRetroWalkmesh}));
+    registry.add(ShaderProgramId::pbrAABB, initShaderProgram({vertAABB, fragPBRAABB}));
+    registry.add(ShaderProgramId::pbrCombine, initShaderProgram({vertPassthrough, fragPBRCombine}));
+    registry.add(ShaderProgramId::pbrGrass, initShaderProgram({vertGrass, fragPBRGrass}));
+    registry.add(ShaderProgramId::pbrOpaqueModel, initShaderProgram({vertModel, fragPBROpaqueModel}));
+    registry.add(ShaderProgramId::pbrSSAO, initShaderProgram({vertPassthrough, fragPBRSSAO}));
+    registry.add(ShaderProgramId::pbrSSR, initShaderProgram({vertPassthrough, fragPBRSSR}));
+    registry.add(ShaderProgramId::pbrWalkmesh, initShaderProgram({vertWalkmesh, fragPBRWalkmesh}));
+    registry.add(ShaderProgramId::dirLightShadows, initShaderProgram({vertShadows, geomDirLightShadows, fragNull}));
+    registry.add(ShaderProgramId::mvpColor, initShaderProgram({vertMVP, fragColor}));
+    registry.add(ShaderProgramId::mvpIcon, initShaderProgram({vertMVP, fragIcon}));
+    registry.add(ShaderProgramId::mvpTexture, initShaderProgram({vertMVP, fragTexture}));
+    registry.add(ShaderProgramId::mvpTextureArray, initShaderProgram({vertMVP, fragTextureArray}));
+    registry.add(ShaderProgramId::ndcTexture, initShaderProgram({vertPassthrough, fragTextureNoPerspective}));
+    registry.add(ShaderProgramId::oitBlend, initShaderProgram({vertPassthrough, fragOITBlend}));
+    registry.add(ShaderProgramId::oitModel, initShaderProgram({vertModel, fragOITModel}));
+    registry.add(ShaderProgramId::blendedModelDepth, initShaderProgram({vertModel, fragBlendedModelDepth}));
+    registry.add(ShaderProgramId::oitParticles, initShaderProgram({vertParticles, fragOITParticles}));
+    registry.add(ShaderProgramId::oitProjectedBeam, initShaderProgram({vertMVP, fragOITProjectedBeam}));
+    registry.add(ShaderProgramId::pointLightShadows, initShaderProgram({vertShadows, geomPointLightShadows, fragPointLightShadows}));
+    registry.add(ShaderProgramId::postBoxBlur4, initShaderProgram({vertPassthrough, fragPostBoxBlur4}));
+    registry.add(ShaderProgramId::postFXAA, initShaderProgram({vertPassthrough, fragPostFXAA}));
+    registry.add(ShaderProgramId::postGamma, initShaderProgram({vertPassthrough, fragPostGamma}));
+    registry.add(ShaderProgramId::postGaussianBlur13, initShaderProgram({vertPassthrough, fragPostGaussianBlur13}));
+    registry.add(ShaderProgramId::postGaussianBlur9, initShaderProgram({vertPassthrough, fragPostGaussianBlur9}));
+    registry.add(ShaderProgramId::postMedianFilter3, initShaderProgram({vertPassthrough, fragPostMedianFilter3}));
+    registry.add(ShaderProgramId::postMedianFilter5, initShaderProgram({vertPassthrough, fragPostMedianFilter5}));
+    registry.add(ShaderProgramId::postSharpen, initShaderProgram({vertPassthrough, fragPostSharpen}));
+    registry.add(ShaderProgramId::postSpeedBlur, initShaderProgram({vertPassthrough, fragPostSpeedBlur}));
+    registry.add(ShaderProgramId::postVideoEffect, initShaderProgram({vertPassthrough, fragPostVideoEffect}));
+    registry.add(ShaderProgramId::postDistortionOverlay, initShaderProgram({vertPassthrough, fragPostDistortionOverlay}));
+    registry.add(ShaderProgramId::text, initShaderProgram({vertText, fragText}));
+    registry.add(ShaderProgramId::textBillboard, initShaderProgram({vertTextBillboard, fragText}));
+    registry.add(ShaderProgramId::pbrIrradiance, initShaderProgram({vertMVP, fragIrradiance}));
+    registry.add(ShaderProgramId::brdfLUT, initShaderProgram({vertMVP, fragPBRBRDF}));
+    registry.add(ShaderProgramId::pbrPrefilter, initShaderProgram({vertMVP, fragPBRPrefilter}));
+    registry.add(ShaderProgramId::profiler, initShaderProgram({vertMVP, fragProfiler}));
 }
 
-void Shaders::deinit() {
-    if (!_inited) {
-        return;
-    }
-    _inited = false;
-}
-
-std::shared_ptr<Shader> Shaders::initShader(ShaderType type, std::string resRef) {
+std::shared_ptr<Shader> ProgramLoader::initShader(ShaderType type, std::string resRef) {
     debug(LogChannel::Resources, "Initializing shader: type=%d resRef='%s'", static_cast<int>(type), resRef);
 
     std::list<std::string> sources;
 
-#ifndef R_NULL_GRAPHICS
     std::list<std::string> resRefs;
     resRefs.push_back(resRef);
     while (!resRefs.empty()) {
@@ -248,14 +257,13 @@ std::shared_ptr<Shader> Shaders::initShader(ShaderType type, std::string resRef)
         sources.push_front(defines.string());
     }
     sources.push_front("#version 400 core\n\n");
-#endif
 
     auto shader = std::make_unique<Shader>(type, std::move(sources));
     shader->init();
     return shader;
 }
 
-std::shared_ptr<ShaderProgram> Shaders::initShaderProgram(std::vector<std::shared_ptr<Shader>> shaders) {
+std::shared_ptr<ShaderProgram> ProgramLoader::initShaderProgram(std::vector<std::shared_ptr<Shader>> shaders) {
     auto program = std::make_unique<ShaderProgram>(std::move(shaders));
     program->init();
     program->use();
@@ -296,6 +304,19 @@ std::shared_ptr<ShaderProgram> Shaders::initShaderProgram(std::vector<std::share
     program->bindUniformBlock("ScreenEffect", UniformBlockBindingPoints::screenEffect);
 
     return program;
+}
+
+} // namespace
+
+void ResourceDirector::loadShaderPack() {
+    _auxResources.addERF(getFileIgnoreCase(std::filesystem::current_path(), "shaderpack.erf"));
+}
+
+void Shaders::init() {
+    if (!_inited) {
+        ProgramLoader(_graphicsOpt, _resources).load(_shaderRegistry);
+        _inited = true;
+    }
 }
 
 } // namespace resource

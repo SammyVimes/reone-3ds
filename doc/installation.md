@@ -4,7 +4,7 @@ Requirements:
 * Compiler with C++17 support (VS2019, GCC, Clang, etc.)
 * [CMake](https://cmake.org/) ≥ 3.16
 * pkg-config on Linux and macOS
-* OpenGL 4.0-capable graphics driver
+* OpenGL 4.0-capable graphics driver for the OpenGL backend
 
 Dependencies:
 * [Boost](https://www.boost.org/) ≥ 1.76 (Boost.Core's `bit_cast` was [added in 1.76](https://www.boost.org/doc/libs/1_76_0/libs/core/doc/html/core/bit.html))
@@ -21,15 +21,29 @@ Dependencies:
 * [GLM](https://glm.g-truc.net/) (bundled in `extern/glm`)
 * [glad](https://github.com/Dav1dde/glad) (bundled in `extern/glad`)
 * [Dear ImGui](https://github.com/ocornut/imgui) (bundled in `extern/dearimgui`)
-* [OpenAL](https://github.com/kcat/openal-soft)
+* [OpenAL](https://github.com/kcat/openal-soft) for the OpenAL backend
 * [MAD](https://www.underbit.com/products/mad/)
 * [FFmpeg](https://ffmpeg.org/download.html#releases) (unless `ENABLE_MOVIE=OFF`)
 * [wxWidgets](https://www.wxwidgets.org/downloads/) (for launcher and toolkit; CI uses 3.2 on Linux)
 * [GoogleTest / GoogleMock](https://github.com/google/googletest) (unless `BUILD_TESTS=OFF`)
 
-Bundled dependencies do not need to be installed separately. wxWidgets must include the core, base, adv, stc, gl and aui components. FFmpeg must include libavcodec, libavformat, libavutil, libswresample and libswscale, with Bink decoding support for game movies.
+Bundled dependencies do not need to be installed separately. The launcher needs the core and base components of wxWidgets. The toolkit also needs adv, stc, gl and aui. FFmpeg must include libavcodec, libavformat, libavutil, libswresample and libswscale, with Bink decoding support for game movies.
 
 **Note**: RelWithDebInfo configuration is **much** faster than Debug, regardless of OS.
+
+## Choosing graphics and audio backends
+
+CMake selects graphics and audio independently. Desktop builds default to
+`GRAPHICS_BACKEND=OPENGL` and `AUDIO_BACKEND=OPENAL`. Both default to `NULL` on
+3DS. To build the desktop engine without drawing or playing sound, run
+
+```sh
+cmake -S . -B build/null -DGRAPHICS_BACKEND=NULL -DAUDIO_BACKEND=NULL
+cmake --build build/null --target engine
+```
+
+Omit either option to keep that backend's default. The toolkit and GLSL
+shader pack require the OpenGL backend.
 
 ## Windows
 
@@ -119,8 +133,10 @@ or `-e BUILD_DIR=build/other` to use a separate build directory.
 
 |Name|Description|Default Value|
 |-|-|-|
+|GRAPHICS_BACKEND|Choose `OPENGL` or `NULL`|OPENGL on desktop, NULL on 3DS|
+|AUDIO_BACKEND|Choose `OPENAL` or `NULL`|OPENAL on desktop, NULL on 3DS|
 |BUILD_DATAMINER|Build dataminer executable|ON
-|BUILD_TOOLKIT|Build toolkit executable|ON
+|BUILD_TOOLKIT|Build toolkit executable|ON with desktop OpenGL only|
 |BUILD_LAUNCHER|Build launcher executable|ON
 |BUILD_TESTS|Build tests|ON
 |BUILD_GFF2JSON|Build gff2json executable|ON

@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include <vector>
 
 #include <glm/vec2.hpp>
@@ -30,7 +32,7 @@ namespace graphics {
 
 class Cursor;
 
-class Window : boost::noncopyable {
+class Window : boost::noncopyable, private backend::WindowState {
 public:
     /** The fullscreen modes of the main display, largest first. */
     static std::vector<DisplayMode> displayModes();
@@ -86,7 +88,6 @@ public:
     glm::ivec2 pixelSize() const;
 
     SDL_Window *sdlWindow() { return _window; };
-    SDL_GLContext sdlContext() { return _context; };
 
 private:
     GraphicsOptions &_options;
@@ -94,16 +95,15 @@ private:
     bool _inited {false};
 
     SDL_Window *_window {nullptr};
-    SDL_GLContext _context {nullptr};
 
     uint32_t _windowID {0};
-    /** Whether presenting waits for the display's refresh, as last set. */
-    bool _vsync {false};
-
     bool _inFocus {true};
     bool _closeRequested {false};
 
     bool handleKeyDownEvent(const SDL_KeyboardEvent &event);
+    SDL_WindowFlags configureBackend();
+    void initBackend();
+    void deinitBackend();
     void present(bool vsync);
 };
 

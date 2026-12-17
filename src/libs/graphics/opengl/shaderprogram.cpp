@@ -15,6 +15,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "glad/gl.h"
+
 #include "reone/graphics/shaderprogram.h"
 
 #include "reone/graphics/types.h"
@@ -32,7 +34,7 @@ void ShaderProgram::init() {
 
     _nameGL = glCreateProgram();
     for (auto &shader : _shaders) {
-        glAttachShader(_nameGL, shader->nameGL());
+        glAttachShader(_nameGL, shader->_nameGL);
     }
     glLinkProgram(_nameGL);
 

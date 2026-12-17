@@ -17,13 +17,15 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "shader.h"
 
 namespace reone {
 
 namespace graphics {
 
-class ShaderProgram : boost::noncopyable {
+class ShaderProgram : boost::noncopyable, private backend::ShaderProgramState {
 public:
     ShaderProgram(std::vector<std::shared_ptr<Shader>> shaders) :
         _shaders(std::move(shaders)) {
@@ -46,19 +48,13 @@ public:
     void setUniform(const std::string &name, const glm::mat4 &m);
     void setUniform(const std::string &name, const std::vector<glm::vec4> &arr);
     void setUniform(const std::string &name, const std::vector<glm::mat4> &arr);
-    void setUniform(const std::string &name, const std::function<void(int)> &setter);
 
 private:
+    void setUniform(const std::string &name, const std::function<void(int)> &setter);
+
     std::vector<std::shared_ptr<Shader>> _shaders;
 
     bool _inited {false};
-
-    // OpenGL
-
-    uint32_t _nameGL {0};
-    std::map<std::string, int> _uniformLocations;
-
-    // END OpenGL
 };
 
 } // namespace graphics

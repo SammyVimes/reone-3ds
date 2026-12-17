@@ -86,6 +86,24 @@ Source code is organized into modules, each module containing a different engine
 - _input_ contains the input event types and key codes
 - _system_ contains common utility classes and functions
 
+## Graphics and audio backends
+
+Register a backend by adding its name to the corresponding `select_backend`
+call in the top-level `CMakeLists.txt`. CMake uses the lowercase name as the
+directory name. Each backend supplies a `state.h` that CMake copies to
+`generated/reone/<library>/backend.h` so all targets use the same class layouts.
+
+* **Graphics** — `src/libs/graphics/<name>/backend.cmake` adds the backend's
+  sources and dependencies to the graphics library. Implement shader loading
+  in `src/libs/resource/provider/<name>/shaders.cpp`, mapping the existing
+  `ShaderProgramId` values to programs. The engine's ImGui integration lives
+  in `src/apps/engine/<name>/imguirenderer.cpp`.
+* **Audio** — Implement the listener and playback in
+  `src/libs/audio/<name>/context.cpp` and `source.cpp`. Link any device
+  libraries in `src/libs/audio/CMakeLists.txt`. The mixer is shared.
+
+The `null` directories provide minimal implementations of these interfaces.
+
 ## Object Hierarchies
 
 ```mermaid

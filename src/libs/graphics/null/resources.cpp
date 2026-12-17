@@ -43,6 +43,8 @@ void Renderbuffer::configure(int width, int height, PixelFormat format) {
 }
 void Renderbuffer::refresh() {}
 
+void Mesh::initBuffers() {}
+void Mesh::updateBuffers() {}
 void Mesh::deinit() {
     _inited = false;
 }
@@ -51,6 +53,8 @@ void Mesh::draw(IStatistic &) {}
 void Mesh::drawFaces(int, IStatistic &) {}
 void Mesh::drawInstanced(int, IStatistic &) {}
 
+void Texture::initStorage() {}
+void Texture::readPixels(void *) const {}
 void Texture::deinit() {
     _inited = false;
 }

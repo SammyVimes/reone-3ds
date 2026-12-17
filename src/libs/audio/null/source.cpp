@@ -17,25 +17,33 @@
 
 #include "reone/audio/source.h"
 
-#include "reone/audio/clip.h"
-
 namespace reone::audio {
 
-// Treat silent playback as already finished. The mixer can release its
-// slots, and conversations never wait for a nonexistent device to finish.
+// Playback finishes immediately. Keep a source created paused alive
+// until it is resumed or stopped, as the mixer expects.
 void AudioSource::init() {
     _pending.reset();
 }
 
 void AudioSource::deinit() {}
 void AudioSource::render() {}
-void AudioSource::play() {}
+void AudioSource::play() {
+    _playing = false;
+    _paused = false;
+}
+
 void AudioSource::stop() {
+    _playing = false;
     _pending.reset();
 }
-void AudioSource::pause() {}
-void AudioSource::resume() {}
-void AudioSource::startPaused() {}
+
+void AudioSource::pause() {
+    _paused = true;
+}
+
+void AudioSource::resume() {
+    play();
+}
 
 void AudioSource::setPosition(glm::vec3 position) {
     _position = position;
@@ -52,9 +60,5 @@ void AudioSource::setDistances(float, float cutoffDistance) {
 void AudioSource::setPitch(float) {}
 void AudioSource::setGainScale(float) {}
 void AudioSource::setGain(float) {}
-
-float AudioSource::duration() const {
-    return _stream ? _stream->duration() : 0.0f;
-}
 
 } // namespace reone::audio

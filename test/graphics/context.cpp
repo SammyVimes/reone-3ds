@@ -8,6 +8,7 @@
  */
 
 #include <gtest/gtest.h>
+#include "glad/gl.h"
 
 #include "reone/graphics/context.h"
 #include "reone/graphics/framebuffer.h"
@@ -129,18 +130,20 @@ TEST(GraphicsContext, making_a_framebuffer_keeps_the_bindings_the_context_rememb
     Context context(options);
     Framebuffer source;
     Framebuffer destination;
+    const GLuint sourceName = FramebufferGL::nextName;
     source.init();
+    const GLuint destinationName = FramebufferGL::nextName;
     destination.init();
     const glm::ivec4 rect {0, 0, 4, 4};
     context.blitFramebuffer(source, destination, rect, rect);
-    ASSERT_EQ(source.nameGL(), FramebufferGL::blitSource);
+    ASSERT_EQ(sourceName, FramebufferGL::blitSource);
 
     Framebuffer made;
     made.init();
-    EXPECT_EQ(source.nameGL(), FramebufferGL::readBound);
-    EXPECT_EQ(destination.nameGL(), FramebufferGL::drawBound);
+    EXPECT_EQ(sourceName, FramebufferGL::readBound);
+    EXPECT_EQ(destinationName, FramebufferGL::drawBound);
 
     context.blitFramebuffer(source, destination, rect, rect);
-    EXPECT_EQ(source.nameGL(), FramebufferGL::blitSource) << "the blit reads its source, not the window";
+    EXPECT_EQ(sourceName, FramebufferGL::blitSource) << "the blit reads its source, not the window";
 }
 } // namespace
