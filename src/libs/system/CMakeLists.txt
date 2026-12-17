@@ -68,7 +68,6 @@ set(SYSTEM_SOURCES
     ${SYSTEM_SOURCE_DIR}/binarywriter.cpp
     ${SYSTEM_SOURCE_DIR}/clipboard.cpp
     ${SYSTEM_SOURCE_DIR}/clock.cpp
-    ${SYSTEM_SOURCE_DIR}/crashreport/report.cpp
     ${SYSTEM_SOURCE_DIR}/di/module.cpp
     ${SYSTEM_SOURCE_DIR}/fileutil.cpp
     ${SYSTEM_SOURCE_DIR}/hexutil.cpp
@@ -87,10 +86,15 @@ set(SYSTEM_SOURCES
     ${SYSTEM_SOURCE_DIR}/timeevents.cpp
     ${SYSTEM_SOURCE_DIR}/unicodeutil.cpp)
 
-if(WIN32)
-    list(APPEND SYSTEM_SOURCES ${SYSTEM_SOURCE_DIR}/crashreport/windows.cpp)
+if(NINTENDO_3DS)
+    list(APPEND SYSTEM_SOURCES crashreport/disabled.cpp)
 else()
-    list(APPEND SYSTEM_SOURCES ${SYSTEM_SOURCE_DIR}/crashreport/posix.cpp)
+    list(APPEND SYSTEM_SOURCES crashreport/report.cpp)
+    if(WIN32)
+        list(APPEND SYSTEM_SOURCES crashreport/windows.cpp)
+    else()
+        list(APPEND SYSTEM_SOURCES crashreport/posix.cpp)
+    endif()
 endif()
 
 add_library(system STATIC ${SYSTEM_HEADERS} ${SYSTEM_SOURCES} ${CLANG_FORMAT_PATH})
@@ -98,10 +102,14 @@ set_target_properties(system PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_
 set_target_properties(system PROPERTIES DEBUG_POSTFIX "d")
 target_precompile_headers(system PRIVATE ${CMAKE_SOURCE_DIR}/src/pch.h)
 
-if(MSVC)
+if(MSVC OR NINTENDO_3DS)
     target_link_libraries(system PRIVATE SDL3::SDL3)
 else()
     target_link_libraries(system PRIVATE ${SDL3_LIBRARIES} ${SDL3_LDFLAGS} Threads::Threads)
+endif()
+
+if(NINTENDO_3DS)
+    return()
 endif()
 
 # Backtraces come from Boost.Stacktrace, header-only: libbacktrace reads the

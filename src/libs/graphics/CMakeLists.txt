@@ -70,7 +70,6 @@ set(GRAPHICS_HEADERS
     ${GRAPHICS_INCLUDE_DIR}/window.h)
 
 set(GRAPHICS_SOURCES
-    ${CMAKE_SOURCE_DIR}/extern/glad/src/gl.c
     ${GRAPHICS_SOURCE_DIR}/aabb.cpp
     ${GRAPHICS_SOURCE_DIR}/animation.cpp
     ${GRAPHICS_SOURCE_DIR}/camera.cpp
@@ -88,7 +87,6 @@ set(GRAPHICS_SOURCES
     ${GRAPHICS_SOURCE_DIR}/format/tgawriter.cpp
     ${GRAPHICS_SOURCE_DIR}/format/tpcreader.cpp
     ${GRAPHICS_SOURCE_DIR}/format/txireader.cpp
-    ${GRAPHICS_SOURCE_DIR}/framebuffer.cpp
     ${GRAPHICS_SOURCE_DIR}/imagequad.cpp
     ${GRAPHICS_SOURCE_DIR}/lipanimation.cpp
     ${GRAPHICS_SOURCE_DIR}/material.cpp
@@ -97,18 +95,26 @@ set(GRAPHICS_SOURCES
     ${GRAPHICS_SOURCE_DIR}/model.cpp
     ${GRAPHICS_SOURCE_DIR}/modelnode.cpp
     ${GRAPHICS_SOURCE_DIR}/pbrtextures.cpp
-    ${GRAPHICS_SOURCE_DIR}/pixelutil.cpp
-    ${GRAPHICS_SOURCE_DIR}/renderbuffer.cpp
-    ${GRAPHICS_SOURCE_DIR}/shader.cpp
-    ${GRAPHICS_SOURCE_DIR}/shaderprogram.cpp
     ${GRAPHICS_SOURCE_DIR}/texture.cpp
     ${GRAPHICS_SOURCE_DIR}/textureregistry.cpp
     ${GRAPHICS_SOURCE_DIR}/textureutil.cpp
     ${GRAPHICS_SOURCE_DIR}/textutil.cpp
-    ${GRAPHICS_SOURCE_DIR}/uniformbuffer.cpp
     ${GRAPHICS_SOURCE_DIR}/uniforms.cpp
     ${GRAPHICS_SOURCE_DIR}/walkmesh.cpp
     ${GRAPHICS_SOURCE_DIR}/window.cpp)
+
+if(NINTENDO_3DS)
+    list(APPEND GRAPHICS_SOURCES null/context.cpp null/resources.cpp)
+else()
+    list(APPEND GRAPHICS_SOURCES
+        ${CMAKE_SOURCE_DIR}/extern/glad/src/gl.c
+        framebuffer.cpp
+        pixelutil.cpp
+        renderbuffer.cpp
+        shader.cpp
+        shaderprogram.cpp
+        uniformbuffer.cpp)
+endif()
 
 add_library(graphics STATIC ${GRAPHICS_HEADERS} ${GRAPHICS_SOURCES} ${CLANG_FORMAT_PATH})
 set_target_properties(graphics PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}$<$<CONFIG:Debug>:/debug>/lib)
@@ -116,9 +122,11 @@ set_target_properties(graphics PROPERTIES DEBUG_POSTFIX "d")
 set_source_files_properties(${CMAKE_SOURCE_DIR}/extern/glad/src/gl.c PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 target_precompile_headers(graphics PRIVATE ${CMAKE_SOURCE_DIR}/src/pch.h)
 target_include_directories(graphics PRIVATE ${GLAD_INCLUDE_DIR})
-target_link_libraries(graphics PRIVATE ${OPENGL_LIBRARIES} ${CMAKE_DL_LIBS})
+if(NOT NINTENDO_3DS)
+    target_link_libraries(graphics PRIVATE ${OPENGL_LIBRARIES} ${CMAKE_DL_LIBS})
+endif()
 
-if(MSVC)
+if(MSVC OR NINTENDO_3DS)
     target_link_libraries(graphics PRIVATE SDL3::SDL3)
 else()
     target_link_libraries(graphics PRIVATE ${SDL3_LIBRARIES} ${SDL3_LDFLAGS})

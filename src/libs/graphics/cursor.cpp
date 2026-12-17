@@ -52,6 +52,9 @@ static constexpr float kMaxSystemCursorSide = 256.0f;
 // The texture's image, \p scale window units per pixel, with a copy
 // \p density times as large. The texture's first row is the image's bottom.
 static SDL_Cursor *newSystemCursor(Context &context, Texture &texture, glm::vec2 scale, float density) {
+#ifdef R_NULL_GRAPHICS
+    return nullptr;
+#else
     const int width = texture.width();
     const int height = texture.height();
     if (!texture.is2D() || width <= 0 || height <= 0) {
@@ -96,6 +99,7 @@ static SDL_Cursor *newSystemCursor(Context &context, Texture &texture, glm::vec2
     }
     SDL_DestroySurface(image);
     return cursor;
+#endif
 }
 
 bool Cursor::showAsSystemCursor(glm::vec2 scale, float density) {

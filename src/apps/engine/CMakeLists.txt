@@ -40,13 +40,19 @@ add_library(imgui STATIC
     ${IMGUI_DIR}/imgui_draw.cpp
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
-    ${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp
-    ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp)
+    ${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp)
+if(NOT NINTENDO_3DS)
+    target_sources(imgui PRIVATE ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp)
+endif()
 
 add_executable(engine ${ENGINE_HEADERS} ${ENGINE_HEADERS} ${CLANG_FORMAT_PATH})
 set_target_properties(engine PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}$<$<CONFIG:Debug>:/debug>/bin)
 target_precompile_headers(engine PRIVATE ${CMAKE_SOURCE_DIR}/src/pch.h)
-target_link_libraries(engine PRIVATE game ${Boost_PROGRAM_OPTIONS_LIBRARY} imgui)
+target_link_libraries(engine PRIVATE game Boost::program_options imgui)
+
+if(NINTENDO_3DS)
+    ctr_create_3dsx(engine OUTPUT "${CMAKE_BINARY_DIR}/bin/engine.3dsx")
+endif()
 
 # Releases ship this PDB as engine.pdb. It holds the function names a crash
 # report needs, without the full PDB's types and line tables.

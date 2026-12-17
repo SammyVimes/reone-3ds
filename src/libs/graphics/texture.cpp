@@ -27,6 +27,7 @@ namespace reone {
 
 namespace graphics {
 
+#ifndef R_NULL_GRAPHICS
 static bool isMipmapFilter(Texture::Filtering filter) {
     switch (filter) {
     case Texture::Filtering::NearestMipmapNearest:
@@ -110,6 +111,7 @@ static uint32_t getFilterGL(Texture::Filtering filter) {
         return GL_LINEAR;
     }
 }
+#endif
 
 int Texture::imageFeatureMask() const {
     return _features.blending == Blending::PunchThrough ? UniformsFeatureFlags::punchthrough : 0;
@@ -121,10 +123,12 @@ void Texture::init() {
     }
     checkMainThread();
 
+#ifndef R_NULL_GRAPHICS
     glGenTextures(1, &_nameGL);
     glBindTexture(getTargetGL(), _nameGL);
     configure();
     refresh();
+#endif
 
     _inited = true;
     for (auto &frame : _cubeFrames) {
@@ -146,6 +150,7 @@ Texture &Texture::cubeFrame(int index) {
     return *_cubeFrames[index - 1];
 }
 
+#ifndef R_NULL_GRAPHICS
 void Texture::deinit() {
     if (!_inited) {
         return;
@@ -342,6 +347,7 @@ void Texture::refreshCubeMapArray() {
         getPixelTypeGL(_pixelFormat),
         nullptr);
 }
+#endif
 
 void Texture::clear(int w, int h, PixelFormat format, int numLayers, bool refresh) {
     _width = w;
@@ -374,6 +380,7 @@ void Texture::setPixels(int w, int h, PixelFormat format, std::vector<Layer> lay
     }
 }
 
+#ifndef R_NULL_GRAPHICS
 uint32_t Texture::getTargetGL() const {
     if (isCubeMapArray()) {
         return GL_TEXTURE_CUBE_MAP_ARRAY;
@@ -385,6 +392,7 @@ uint32_t Texture::getTargetGL() const {
         return GL_TEXTURE_2D;
     }
 }
+#endif
 
 void Texture::flushGPUToCPU() {
     if (!is2D()) {
@@ -430,7 +438,9 @@ void Texture::flushGPUToCPU() {
     }
     layer.pixels->resize(bpp * _width * _height);
 
+#ifndef R_NULL_GRAPHICS
     glGetTexImage(GL_TEXTURE_2D, 0, getPixelFormatGL(_pixelFormat), getPixelTypeGL(_pixelFormat), &(*layer.pixels)[0]);
+#endif
 }
 
 } // namespace graphics

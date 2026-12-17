@@ -123,7 +123,16 @@ void FileReader::readSome(uint64_t offset, char *buf, size_t length) const {
         // The cast cannot cut the offset short: readAt keeps every read
         // inside the size the file had when opened, and that size was
         // itself an off_t.
+#ifdef __3DS__
+        // devkitARM lacks pread. Keep the seek and read together for
+        // threads sharing this file descriptor.
+        std::lock_guard<std::mutex> lock(_readMutex);
+        ssize_t got = ::lseek(_fd, static_cast<off_t>(offset), SEEK_SET) == -1
+                          ? -1
+                          : ::read(_fd, buf, length);
+#else
         ssize_t got = ::pread(_fd, buf, length, static_cast<off_t>(offset));
+#endif
         if (got < 0 && errno == EINTR) {
             continue;
         }

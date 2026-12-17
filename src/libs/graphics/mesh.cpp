@@ -33,6 +33,7 @@ void Mesh::init() {
     }
     checkMainThread();
 
+#ifndef R_NULL_GRAPHICS
     std::vector<uint16_t> indices;
     indices.reserve(3 * _faces.size());
     for (auto &face : _faces) {
@@ -98,6 +99,7 @@ void Mesh::init() {
     glBindVertexArray(0);
 
     // END OpenGL
+#endif
 
     _inited = true;
 }
@@ -110,6 +112,7 @@ void Mesh::update(const std::vector<Vertex> &vertices, const std::vector<Face> &
     computeFaceData();
     computeAABB();
 
+#ifndef R_NULL_GRAPHICS
     glBindVertexArray(_vaoId);
     glBindBuffer(GL_ARRAY_BUFFER, _vboId);
     glBufferData(GL_ARRAY_BUFFER, _vertexData.size() * sizeof(float), _vertexData.data(), GL_DYNAMIC_DRAW);
@@ -126,8 +129,10 @@ void Mesh::update(const std::vector<Vertex> &vertices, const std::vector<Face> &
         glUnmapBuffer(GL_ELEMENT_ARRAY_BUFFER);
     }
     glBindVertexArray(0);
+#endif
 }
 
+#ifndef R_NULL_GRAPHICS
 void Mesh::streamVertexData(const std::vector<float> &data) {
     checkMainThread();
     if (data.empty()) {
@@ -179,6 +184,7 @@ void Mesh::drawInstanced(int count, IStatistic &statistic) {
         count);
     statistic.incrementDrawCalls();
 }
+#endif
 
 void Mesh::computeVertexDataFromVertices() {
     _vertexData.resize(_vertices.size() * _vertexLayout.stride / sizeof(float));

@@ -210,6 +210,7 @@ std::shared_ptr<Shader> Shaders::initShader(ShaderType type, std::string resRef)
 
     std::list<std::string> sources;
 
+#ifndef R_NULL_GRAPHICS
     std::list<std::string> resRefs;
     resRefs.push_back(resRef);
     while (!resRefs.empty()) {
@@ -247,6 +248,7 @@ std::shared_ptr<Shader> Shaders::initShader(ShaderType type, std::string resRef)
         sources.push_front(defines.string());
     }
     sources.push_front("#version 400 core\n\n");
+#endif
 
     auto shader = std::make_unique<Shader>(type, std::move(sources));
     shader->init();
