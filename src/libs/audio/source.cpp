@@ -331,14 +331,6 @@ void AudioSource::setDistances(float fullVolumeDistance, float cutoffDistance) {
     }
 }
 
-bool AudioSource::isWithinRange(const glm::vec3 &listener) const {
-    return !_position || !_cutoffDistance || isWithinRange(*_position, *_cutoffDistance, listener);
-}
-
-bool AudioSource::isWithinRange(const glm::vec3 &position, float cutoffDistance, const glm::vec3 &listener) {
-    return glm::length(listener - position) <= cutoffDistance;
-}
-
 void AudioSource::setPitch(float pitch) {
     if (_source) {
         alSourcef(_source, AL_PITCH, pitch);

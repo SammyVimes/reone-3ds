@@ -93,7 +93,7 @@ static void setSystemThreadName(const std::string &name) {
 #elif defined(__APPLE__)
     // macOS names only the calling thread, and keeps up to 63 bytes.
     (void)pthread_setname_np(name.substr(0, 63).c_str());
-#else
+#elif !defined(__3DS__)
     // Linux rejects a name longer than 15 characters, so it's cut to fit. It
     // also shows the main thread's name as the process's, which is why only
     // started threads are named.

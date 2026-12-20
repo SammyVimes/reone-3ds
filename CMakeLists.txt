@@ -21,6 +21,21 @@ set(CLANG_FORMAT_PATH ${CMAKE_SOURCE_DIR}/.clang-format)
 
 # Options
 
+# The cross build produces the engine only. The desktop tools, tests and
+# FFmpeg backend depend on libraries or executables for the host.
+if(NINTENDO_3DS)
+    set(BUILD_TESTS OFF)
+    set(BUILD_LAUNCHER OFF)
+    set(BUILD_TOOLKIT OFF)
+    set(BUILD_DATAMINER OFF)
+    set(BUILD_GFF2JSON OFF)
+    set(BUILD_UNERF OFF)
+    set(BUILD_NCSRUN OFF)
+    set(ENABLE_MOVIE OFF)
+    set(ENABLE_THROW_SITE_TRACES OFF)
+    add_compile_definitions(R_NULL_GRAPHICS)
+endif()
+
 option(BUILD_TESTS "build tests" ON)
 option(BUILD_LAUNCHER "build launcher application" ON)
 option(BUILD_TOOLKIT "build toolkit application" ON)
@@ -40,10 +55,12 @@ option(ENABLE_TRACY "build with the Tracy profiler's client" OFF)
 
 list(PREPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 find_package(Boost REQUIRED COMPONENTS program_options exception json)
-find_package(OpenGL REQUIRED)
 find_package(MAD REQUIRED)
-find_package(OpenAL REQUIRED)
-if(MSVC)
+if(NOT NINTENDO_3DS)
+    find_package(OpenGL REQUIRED)
+    find_package(OpenAL REQUIRED)
+endif()
+if(MSVC OR NINTENDO_3DS)
     find_package(SDL3 CONFIG REQUIRED)
 else()
     find_package(PkgConfig REQUIRED)
@@ -85,7 +102,7 @@ if(MSVC)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
-if(NOT MSVC)
+if(NOT MSVC AND NOT NINTENDO_3DS)
     add_subdirectory(cmake/libbacktrace ${CMAKE_BINARY_DIR}/extern/libbacktrace) # backtrace static library
 endif()
 
@@ -179,13 +196,17 @@ add_subdirectory(src/libs/scene) # scene static library
 add_subdirectory(src/libs/movie) # movie static library
 add_subdirectory(src/libs/script) # script static library
 add_subdirectory(src/libs/game) # game static library
-add_subdirectory(src/libs/tools) # tools static library
+if(NOT NINTENDO_3DS)
+    add_subdirectory(src/libs/tools) # tools static library
+endif()
 
 # END Libraries
 
 # Applications
 
-add_subdirectory(src/apps/shaderpack) # shaderpack application
+if(NOT NINTENDO_3DS)
+    add_subdirectory(src/apps/shaderpack) # shaderpack application
+endif()
 add_subdirectory(src/apps/engine) # engine application
 
 if(BUILD_LAUNCHER)
@@ -237,6 +258,10 @@ depend_on_compiler_version(${CMAKE_SOURCE_DIR})
 # END Applications
 
 # Installation
+
+if(NINTENDO_3DS)
+    return()
+endif()
 
 if(UNIX AND NOT APPLE)
     include(GNUInstallDirs)

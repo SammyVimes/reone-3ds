@@ -85,6 +85,36 @@ From source:
 
 OpenAL Soft is discovered automatically using `brew --prefix openal-soft`; the system OpenAL framework is used as a fallback. If Homebrew packages are not found, add `-DCMAKE_PREFIX_PATH="$(brew --prefix)"` when configuring. For pkg-config lookup issues, run `export PKG_CONFIG_PATH="$(brew --prefix openal-soft)/lib/pkgconfig:$(brew --prefix ffmpeg)/lib/pkgconfig:$PKG_CONFIG_PATH"` before configuring again.
 
+## Nintendo 3DS (build only)
+
+The [development image](../.devcontainer/Dockerfile) supplies devkitARM, libctru,
+libmad, SDL3 and Boost. It sets `CMAKE_TOOLCHAIN_FILE` to devkitPro's
+`3DS.cmake`. The top-level CMake project uses `NINTENDO_3DS` to select the
+engine and its libraries, with null graphics and audio backends. This build
+produces no video or sound. It omits the desktop tools, shader pack, movie
+playback, crash reports and tests.
+
+On Apple silicon, run these commands from the repository root with
+[Apple container](https://github.com/apple/container).
+
+```sh
+container system start
+container build --platform linux/arm64 --memory 6G -t reone-3ds:dev .devcontainer
+container run --rm --cpus 4 --memory 8G -v "$PWD:/src" reone-3ds:dev
+```
+
+With Docker and BuildKit, use the same build context and mount.
+
+```sh
+docker build -t reone-3ds:dev .devcontainer
+docker run --rm -v "$PWD:/src" reone-3ds:dev
+```
+
+The run command configures CMake with Ninja and `MinSizeRel`, then builds
+`build/n3ds/bin/engine.elf` and `build/n3ds/bin/engine.3dsx`. Repeat it for
+incremental builds. Pass `-e JOBS=2` before the image name to reduce parallelism
+or `-e BUILD_DIR=build/other` to use a separate build directory.
+
 ## CMake Options
 
 |Name|Description|Default Value|

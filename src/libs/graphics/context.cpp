@@ -31,6 +31,7 @@ namespace reone {
 
 namespace graphics {
 
+#ifndef R_NULL_GRAPHICS
 static constexpr GLenum kColorAttachments[] {
     GL_COLOR_ATTACHMENT0,
     GL_COLOR_ATTACHMENT1,
@@ -89,12 +90,16 @@ static void enableDebugOutput() {
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
     glDebugMessageCallback(onDebugMessage, nullptr);
 }
+#endif
 
 void Context::init() {
     if (_inited) {
         return;
     }
     checkMainThread();
+#ifdef R_NULL_GRAPHICS
+    _viewports.emplace(0, 0, _options.width, _options.height);
+#else
     if (!gladLoadGL(SDL_GL_GetProcAddress)) {
         // Attempt to retrieve basic version information manually for diagnosis
         // Use manual glGetString which might work even if GLAD failed to load everything
@@ -125,6 +130,7 @@ void Context::init() {
     glm::ivec4 viewport(0.0f);
     glGetIntegerv(GL_VIEWPORT, &viewport[0]);
     _viewports.push(std::move(viewport));
+#endif
 
     setDepthTestMode(DepthTestMode::LessOrEqual);
     _depthTestModes.push(DepthTestMode::LessOrEqual);
@@ -144,6 +150,7 @@ void Context::init() {
     _inited = true;
 }
 
+#ifndef R_NULL_GRAPHICS
 void Context::clearColor(glm::vec4 color) {
     glClearColor(color.r, color.g, color.b, color.a);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -305,6 +312,7 @@ void Context::bindTexture(Texture &texture, int unit) {
     }
     texture.bind();
 }
+#endif
 
 void Context::pushViewport(glm::ivec4 viewport) {
     setViewport(viewport);
@@ -387,6 +395,7 @@ void Context::withScissorTestNoClear(
     withScissor(bounds, false, block);
 }
 
+#ifndef R_NULL_GRAPHICS
 void Context::withScissor(const glm::ivec4 &bounds, bool clear, const std::function<void()> &block) {
     glm::ivec4 clip = bounds;
     if (!_scissors.empty()) {
@@ -428,6 +437,7 @@ void Context::withScissor(const glm::ivec4 &bounds, bool clear, const std::funct
     }
     block();
 }
+#endif
 
 void Context::withDepthTestMode(DepthTestMode mode, const std::function<void()> &block) {
     if (_depthTestModes.top() == mode) {
@@ -506,6 +516,7 @@ void Context::setScreenPixelSize(glm::ivec2 pixelSize) {
     setViewport(viewport);
 }
 
+#ifndef R_NULL_GRAPHICS
 void Context::setViewport(glm::ivec4 viewport) {
     glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 }
@@ -589,6 +600,7 @@ void Context::setBlendMode(BlendMode mode) {
         }
     }
 }
+#endif
 
 glm::vec2 screenPixelScale(const IContext &context, const glm::ivec2 &screenSize) {
     const glm::ivec4 &viewport = context.viewport();

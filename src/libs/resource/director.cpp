@@ -628,7 +628,9 @@ std::optional<ResourceSourceBucket> ResourceDirector::bucketOf(ResourceSourceBuc
  * list homogeneous once buckets are in use.
  */
 void ResourceDirector::loadAuxiliaryResources() {
+#ifndef R_NULL_GRAPHICS
     _auxResources.addERF(getFileIgnoreCase(std::filesystem::current_path(), kShaderPackFilename));
+#endif
 
     std::optional<std::filesystem::path> exePath;
     if (_gameId == GameID::TSL) {

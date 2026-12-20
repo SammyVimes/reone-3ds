@@ -32,6 +32,27 @@ namespace audio {
 // A fade between silence and full gain takes half a second.
 static constexpr std::chrono::milliseconds kMuteFadeTime {500};
 
+// Full obstruction takes the highs down 20 dB and the lows 5 dB, and both
+// fall linearly in decibels on the way.
+static constexpr float kFullObstructionHighsDb = -20.0f;
+static constexpr float kFullObstructionLowsDb = -5.0f;
+
+ObstructionLowpass obstructionLowpass(float obstruction) {
+    const float amount = std::clamp(obstruction, 0.0f, 1.0f);
+    const float lowsDb = amount * kFullObstructionLowsDb;
+    const float highsDb = amount * kFullObstructionHighsDb;
+    // The filter's high-frequency gain applies on top of its overall gain.
+    return {std::pow(10.0f, lowsDb / 20.0f), std::pow(10.0f, (highsDb - lowsDb) / 20.0f)};
+}
+
+bool AudioSource::isWithinRange(const glm::vec3 &listener) const {
+    return !_position || !_cutoffDistance || isWithinRange(*_position, *_cutoffDistance, listener);
+}
+
+bool AudioSource::isWithinRange(const glm::vec3 &position, float cutoffDistance, const glm::vec3 &listener) {
+    return glm::length(listener - position) <= cutoffDistance;
+}
+
 float randomPitch(float variance) {
     const float clamped = std::clamp(variance, 0.0f, 1.0f);
     if (clamped <= 0.0f) {

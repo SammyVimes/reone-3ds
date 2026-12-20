@@ -49,6 +49,9 @@ private:
     void *_handle {nullptr};
 #else
     int _fd {-1};
+#ifdef __3DS__
+    mutable std::mutex _readMutex;
+#endif
 #endif
 
     void readSome(uint64_t offset, char *buf, size_t length) const;

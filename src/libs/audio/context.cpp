@@ -194,19 +194,6 @@ void Context::setReverbSend(AudioSource &source, float gain) {
 #endif
 }
 
-// Full obstruction takes the highs down 20 dB and the lows 5 dB, and both
-// fall linearly in decibels on the way.
-static constexpr float kFullObstructionHighsDb = -20.0f;
-static constexpr float kFullObstructionLowsDb = -5.0f;
-
-ObstructionLowpass obstructionLowpass(float obstruction) {
-    const float amount = std::clamp(obstruction, 0.0f, 1.0f);
-    const float lowsDb = amount * kFullObstructionLowsDb;
-    const float highsDb = amount * kFullObstructionHighsDb;
-    // The filter's high-frequency gain applies on top of its overall gain.
-    return {std::pow(10.0f, lowsDb / 20.0f), std::pow(10.0f, (highsDb - lowsDb) / 20.0f)};
-}
-
 // OpenAL measures air absorption by distance times rolloff, so a source
 // kept from attenuating by its distance model still absorbs.
 void Context::stopDistanceAttenuation(AudioSource &source) {

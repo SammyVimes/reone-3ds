@@ -18,7 +18,9 @@
 #include "engine.h"
 
 #include "SDL3/SDL.h"
+#ifndef R_NULL_GRAPHICS
 #include "backends/imgui_impl_opengl3.h"
+#endif
 #include "backends/imgui_impl_sdl3.h"
 #include "imgui.h"
 
@@ -78,8 +80,13 @@ static void imguiInit(bool systemCursor) {
 }
 
 static void imguiInitWindow(Window &w) {
+#ifdef R_NULL_GRAPHICS
+    ImGui_ImplSDL3_InitForOther(w.sdlWindow());
+    ImGui::GetIO().Fonts->Build();
+#else
     ImGui_ImplSDL3_InitForOpenGL(w.sdlWindow(), w.sdlContext());
     ImGui_ImplOpenGL3_Init();
+#endif
 }
 
 static bool imguiHandle(SDL_Event &ev) {
@@ -89,7 +96,9 @@ static bool imguiHandle(SDL_Event &ev) {
 }
 
 static void imguiNewFrame() {
+#ifndef R_NULL_GRAPHICS
     ImGui_ImplOpenGL3_NewFrame();
+#endif
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 
@@ -101,11 +110,15 @@ static void imguiNewFrame() {
 
 static void imguiRender() {
     ImGui::Render();
+#ifndef R_NULL_GRAPHICS
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+#endif
 }
 
 static void imguiShutdown() {
+#ifndef R_NULL_GRAPHICS
     ImGui_ImplOpenGL3_Shutdown();
+#endif
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 }
