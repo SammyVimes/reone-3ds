@@ -10,6 +10,7 @@
 #include "reone/system/threadutil.h"
 
 #include "al.h"
+#include "../../src/libs/audio/openal/access.h"
 
 using namespace reone;
 using namespace reone::audio;
@@ -37,7 +38,7 @@ TEST(AudioMixer, source_made_for_a_clip_with_no_frames_never_plays) {
     source.init();
     source.play();
 
-    EXPECT_EQ(0u, source.alSource());
+    EXPECT_EQ(0u, BackendAccess::sourceName(source));
     EXPECT_FALSE(source.isPlaying());
 }
 
@@ -318,7 +319,7 @@ TEST(AudioMixer, ambient_scale_eases_the_ambient_groups_2d_and_streamed_sources_
     auto positionalShot = mixer.play(silentClip(), AudioType::Sound, 21, 1.0f, true, glm::vec3(1.0f, 0.0f, 0.0f));
     auto gainOf = [](const AudioSource &source) {
         float gain = 0.0f;
-        alGetSourcef(source.alSource(), AL_GAIN, &gain);
+        alGetSourcef(BackendAccess::sourceName(source), AL_GAIN, &gain);
         return gain;
     };
     const float full = gainOf(*ambient);
@@ -362,7 +363,7 @@ TEST(AudioMixer, streamed_positional_sound_falls_off_by_its_own_line_and_facing)
     };
     auto gainOf = [](const AudioSource &source) {
         float gain = 0.0f;
-        alGetSourcef(source.alSource(), AL_GAIN, &gain);
+        alGetSourcef(BackendAccess::sourceName(source), AL_GAIN, &gain);
         return gain;
     };
     std::vector<const AudioSource *> unattenuated;
@@ -402,7 +403,7 @@ public:
 
 ALint stateOf(const AudioSource &source) {
     ALint state = 0;
-    alGetSourcei(source.alSource(), AL_SOURCE_STATE, &state);
+    alGetSourcei(BackendAccess::sourceName(source), AL_SOURCE_STATE, &state);
     return state;
 }
 

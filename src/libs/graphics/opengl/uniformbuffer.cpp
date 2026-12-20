@@ -15,51 +15,53 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "reone/graphics/renderbuffer.h"
+#include "glad/gl.h"
 
-#include "reone/graphics/pixelutil.h"
+#include "reone/graphics/uniformbuffer.h"
+
 #include "reone/system/threadutil.h"
 
 namespace reone {
 
 namespace graphics {
 
-void Renderbuffer::init() {
+void UniformBuffer::init() {
     if (_inited) {
         return;
     }
     checkMainThread();
-    glGenRenderbuffers(1, &_nameGL);
-    bind();
-    refresh();
+    glGenBuffers(1, &_nameGL);
+    glBindBuffer(GL_UNIFORM_BUFFER, _nameGL);
+    glBufferData(GL_UNIFORM_BUFFER, _size, _data, GL_DYNAMIC_DRAW);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
+    _capacity = _size;
     _inited = true;
 }
 
-void Renderbuffer::deinit() {
+void UniformBuffer::deinit() {
     if (!_inited) {
         return;
     }
     checkMainThread();
-    glDeleteRenderbuffers(1, &_nameGL);
+    glDeleteBuffers(1, &_nameGL);
     _inited = false;
 }
 
-void Renderbuffer::bind() {
-    glBindRenderbuffer(GL_RENDERBUFFER, _nameGL);
+void UniformBuffer::bind(int index) {
+    glBindBufferBase(GL_UNIFORM_BUFFER, index, _nameGL);
 }
 
-void Renderbuffer::unbind() {
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+void UniformBuffer::unbind(int index) {
+    glBindBufferBase(GL_UNIFORM_BUFFER, index, 0);
 }
 
-void Renderbuffer::configure(int width, int height, PixelFormat format) {
-    _width = width;
-    _height = height;
-    _pixelFormat = format;
-}
-
-void Renderbuffer::refresh() {
-    glRenderbufferStorage(GL_RENDERBUFFER, getInternalPixelFormatGL(_pixelFormat), _width, _height);
+// Each update gives the buffer new storage of its full size before writing,
+// so a draw still reading the old contents is not waited on or copied for.
+// The buffer is bound first, so the update goes to it whatever was bound.
+void UniformBuffer::refresh() {
+    glBindBuffer(GL_UNIFORM_BUFFER, _nameGL);
+    glBufferData(GL_UNIFORM_BUFFER, _capacity, nullptr, GL_DYNAMIC_DRAW);
+    glBufferSubData(GL_UNIFORM_BUFFER, 0, _size, _data);
 }
 
 } // namespace graphics

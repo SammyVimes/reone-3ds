@@ -54,17 +54,7 @@ void Window::init() {
     checkThat(!_inited, "Must not be initialized");
     checkMainThread();
 
-#ifdef R_NULL_GRAPHICS
-    int flags = 0;
-#else
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    if (_options.debugOutput) {
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
-    }
-    int flags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-#endif
+    SDL_WindowFlags flags = configureBackend();
     if (_options.fullscreen) {
         flags |= SDL_WINDOW_FULLSCREEN;
     }
@@ -89,14 +79,13 @@ void Window::init() {
             SDL_SetWindowFullscreenMode(_window, &mode);
         }
     }
-#ifndef R_NULL_GRAPHICS
-    _context = SDL_GL_CreateContext(_window);
-    if (!_context) {
-        throw std::runtime_error("SDL_GL_CreateContext failed: " + std::string(SDL_GetError()));
+    try {
+        initBackend();
+    } catch (...) {
+        SDL_DestroyWindow(_window);
+        _window = nullptr;
+        throw;
     }
-    _vsync = _options.vsync;
-    SDL_GL_SetSwapInterval(_vsync ? 1 : 0);
-#endif
 
     _inited = true;
 }
@@ -105,9 +94,7 @@ void Window::deinit() {
     if (!_inited) {
         return;
     }
-#ifndef R_NULL_GRAPHICS
-    SDL_GL_DestroyContext(_context);
-#endif
+    deinitBackend();
     SDL_DestroyWindow(_window);
     _inited = false;
 }
@@ -199,16 +186,6 @@ void Window::swap() {
 
 void Window::swapNow() {
     present(false);
-}
-
-void Window::present(bool vsync) {
-#ifndef R_NULL_GRAPHICS
-    if (_vsync != vsync) {
-        _vsync = vsync;
-        SDL_GL_SetSwapInterval(_vsync ? 1 : 0);
-    }
-    SDL_GL_SwapWindow(_window);
-#endif
 }
 
 void Window::setRelativeMouseMode(bool isRelative) {

@@ -412,6 +412,7 @@ private:
 
     void loadGlobalResources();
     void loadAuxiliaryResources();
+    void loadShaderPack();
     void loadStreamResources();
     void loadK1StreamResources();
     void loadRimsDirectory();

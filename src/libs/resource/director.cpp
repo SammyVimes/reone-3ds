@@ -70,8 +70,6 @@ static constexpr char kTexturePackFilenameLow[] = "swpc_tex_tpc.erf";
 static constexpr char kExeFilenameKotor[] = "swkotor.exe";
 static constexpr char kExeFilenameTsl[] = "swkotor2.exe";
 
-static constexpr char kShaderPackFilename[] = "shaderpack.erf";
-
 /// Root fixed-name installation support archives are offered under.
 static constexpr char kRootRootId[] = "hd0";
 /// Root the staged active module is offered under. reone has no current-game
@@ -628,9 +626,7 @@ std::optional<ResourceSourceBucket> ResourceDirector::bucketOf(ResourceSourceBuc
  * list homogeneous once buckets are in use.
  */
 void ResourceDirector::loadAuxiliaryResources() {
-#ifndef R_NULL_GRAPHICS
-    _auxResources.addERF(getFileIgnoreCase(std::filesystem::current_path(), kShaderPackFilename));
-#endif
+    loadShaderPack();
 
     std::optional<std::filesystem::path> exePath;
     if (_gameId == GameID::TSL) {

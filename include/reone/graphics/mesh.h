@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "aabb.h"
 
 namespace reone {
@@ -25,7 +27,7 @@ namespace graphics {
 
 class IStatistic;
 
-class Mesh : boost::noncopyable {
+class Mesh : boost::noncopyable, private backend::MeshState {
 public:
     struct Vertex {
         glm::vec3 position {0.0f};
@@ -288,13 +290,8 @@ private:
     std::vector<float> _vertexData;
     AABB _aabb;
 
-    // OpenGL
-
-    uint32_t _vboId {0};
-    uint32_t _iboId {0};
-    uint32_t _vaoId {0};
-
-    // END OpenGL
+    void initBuffers();
+    void updateBuffers();
 
     void computeVertexDataFromVertices();
     void computeVerticesFromVertexData();

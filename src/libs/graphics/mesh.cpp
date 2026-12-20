@@ -18,7 +18,6 @@
 #include "reone/graphics/mesh.h"
 
 #include "reone/graphics/barycentricutil.h"
-#include "reone/graphics/statistic.h"
 #include "reone/graphics/triangleutil.h"
 #include "reone/system/checkutil.h"
 #include "reone/system/threadutil.h"
@@ -33,73 +32,7 @@ void Mesh::init() {
     }
     checkMainThread();
 
-#ifndef R_NULL_GRAPHICS
-    std::vector<uint16_t> indices;
-    indices.reserve(3 * _faces.size());
-    for (auto &face : _faces) {
-        indices.push_back(face.vertices[0]);
-        indices.push_back(face.vertices[1]);
-        indices.push_back(face.vertices[2]);
-    }
-
-    // OpenGL
-
-    glGenBuffers(1, &_vboId);
-    glGenBuffers(1, &_iboId);
-
-    glGenVertexArrays(1, &_vaoId);
-    glBindVertexArray(_vaoId);
-    if (!_vertexData.empty()) {
-        glBindBuffer(GL_ARRAY_BUFFER, _vboId);
-        glBufferData(GL_ARRAY_BUFFER, _vertexData.size() * sizeof(float), &_vertexData[0], GL_STATIC_DRAW);
-    }
-    if (!indices.empty()) {
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _iboId);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(uint16_t), &indices[0], GL_STATIC_DRAW);
-    }
-
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(0));
-    if (_vertexLayout.offNormals != -1) {
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offNormals)));
-    }
-    if (_vertexLayout.offUV1 != -1) {
-        glEnableVertexAttribArray(2);
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offUV1)));
-    }
-    if (_vertexLayout.offUV2 != -1) {
-        glEnableVertexAttribArray(3);
-        glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offUV2)));
-    }
-    if (_vertexLayout.offTanSpace != -1) {
-        // Bitangents
-        glEnableVertexAttribArray(4);
-        glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offTanSpace)));
-        // Tangents
-        glEnableVertexAttribArray(5);
-        glVertexAttribPointer(5, 3, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offTanSpace + 3 * sizeof(float))));
-        // Normals
-        glEnableVertexAttribArray(6);
-        glVertexAttribPointer(6, 3, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offTanSpace + 6 * sizeof(float))));
-    }
-    if (_vertexLayout.offBoneIndices != -1) {
-        glEnableVertexAttribArray(7);
-        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offBoneIndices)));
-    }
-    if (_vertexLayout.offBoneWeights != -1) {
-        glEnableVertexAttribArray(8);
-        glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offBoneWeights)));
-    }
-    if (_vertexLayout.offMaterial != -1) {
-        glEnableVertexAttribArray(9);
-        glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, _vertexLayout.stride, reinterpret_cast<void *>(static_cast<size_t>(_vertexLayout.offMaterial)));
-    }
-
-    glBindVertexArray(0);
-
-    // END OpenGL
-#endif
+    initBuffers();
 
     _inited = true;
 }
@@ -112,79 +45,8 @@ void Mesh::update(const std::vector<Vertex> &vertices, const std::vector<Face> &
     computeFaceData();
     computeAABB();
 
-#ifndef R_NULL_GRAPHICS
-    glBindVertexArray(_vaoId);
-    glBindBuffer(GL_ARRAY_BUFFER, _vboId);
-    glBufferData(GL_ARRAY_BUFFER, _vertexData.size() * sizeof(float), _vertexData.data(), GL_DYNAMIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _iboId);
-    auto indexBytes = static_cast<GLsizeiptr>(3 * _faces.size() * sizeof(uint16_t));
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indexBytes, nullptr, GL_DYNAMIC_DRAW);
-    if (indexBytes > 0) {
-        auto indices = static_cast<uint16_t *>(glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, 0, indexBytes, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT));
-        for (const auto &face : _faces) {
-            *indices++ = face.vertices[0];
-            *indices++ = face.vertices[1];
-            *indices++ = face.vertices[2];
-        }
-        glUnmapBuffer(GL_ELEMENT_ARRAY_BUFFER);
-    }
-    glBindVertexArray(0);
-#endif
+    updateBuffers();
 }
-
-#ifndef R_NULL_GRAPHICS
-void Mesh::streamVertexData(const std::vector<float> &data) {
-    checkMainThread();
-    if (data.empty()) {
-        return;
-    }
-    glBindBuffer(GL_ARRAY_BUFFER, _vboId);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(data.size() * sizeof(float)), data.data(), GL_STREAM_DRAW);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-}
-
-void Mesh::deinit() {
-    if (!_inited) {
-        return;
-    }
-    checkMainThread();
-    glDeleteVertexArrays(1, &_vaoId);
-    glDeleteBuffers(1, &_iboId);
-    glDeleteBuffers(1, &_vboId);
-    _inited = false;
-}
-
-void Mesh::draw(IStatistic &statistic) {
-    glBindVertexArray(_vaoId);
-    glDrawElements(
-        GL_TRIANGLES,
-        static_cast<GLsizei>(3 * _faces.size()),
-        GL_UNSIGNED_SHORT,
-        nullptr);
-    statistic.incrementDrawCalls();
-}
-
-void Mesh::drawFaces(int count, IStatistic &statistic) {
-    glBindVertexArray(_vaoId);
-    glDrawElements(
-        GL_TRIANGLES,
-        static_cast<GLsizei>(3 * std::clamp(count, 0, static_cast<int>(_faces.size()))),
-        GL_UNSIGNED_SHORT,
-        nullptr);
-    statistic.incrementDrawCalls();
-}
-
-void Mesh::drawInstanced(int count, IStatistic &statistic) {
-    glBindVertexArray(_vaoId);
-    glDrawElementsInstanced(
-        GL_TRIANGLES,
-        static_cast<GLsizei>(3 * _faces.size()),
-        GL_UNSIGNED_SHORT,
-        nullptr,
-        count);
-    statistic.incrementDrawCalls();
-}
-#endif
 
 void Mesh::computeVertexDataFromVertices() {
     _vertexData.resize(_vertices.size() * _vertexLayout.stride / sizeof(float));

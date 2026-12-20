@@ -17,11 +17,13 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 namespace reone {
 
 namespace graphics {
 
-class UniformBuffer : boost::noncopyable {
+class UniformBuffer : boost::noncopyable, private backend::UniformBufferState {
 public:
     ~UniformBuffer() { deinit(); }
 
@@ -42,22 +44,10 @@ public:
         }
     }
 
-    uint32_t nameGL() const {
-        return _nameGL;
-    }
-
 private:
     bool _inited {false};
     const void *_data {nullptr};
     ptrdiff_t _size {0};
-    /** The size the buffer was made with, which every update keeps. */
-    ptrdiff_t _capacity {0};
-
-    // OpenGL
-
-    uint32_t _nameGL {0};
-
-    // END OpenGL
 };
 
 } // namespace graphics

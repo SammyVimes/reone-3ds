@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "attachment.h"
 #include "types.h"
 
@@ -24,7 +26,7 @@ namespace reone {
 
 namespace graphics {
 
-class Renderbuffer : public IAttachment, boost::noncopyable {
+class Renderbuffer : public IAttachment, boost::noncopyable, private backend::RenderbufferState {
 public:
     ~Renderbuffer() { deinit(); }
 
@@ -40,24 +42,14 @@ public:
     bool isTexture() const override { return false; }
     bool isRenderbuffer() const override { return true; }
 
-    // OpenGL
-
-    uint32_t nameGL() const { return _nameGL; }
-
-    // END OpenGL
-
 private:
+    friend class Framebuffer;
+
     bool _inited {false};
 
     int _width {0};
     int _height {0};
     PixelFormat _pixelFormat {PixelFormat::RGB8};
-
-    // OpenGL
-
-    uint32_t _nameGL {0};
-
-    // END OpenGL
 };
 
 } // namespace graphics

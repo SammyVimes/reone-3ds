@@ -22,6 +22,14 @@
 namespace reone::graphics {
 
 // context.cpp keeps the viewport and render state stacks for both backends.
+glm::ivec4 Context::initBackend() {
+    return {0, 0, _options.width, _options.height};
+}
+
+std::vector<uint8_t> Context::readCursorPixels(Texture &) {
+    return {};
+}
+
 void Context::clearColor(glm::vec4) {}
 void Context::clearDepth() {}
 void Context::clearColorDepth(glm::vec4) {}

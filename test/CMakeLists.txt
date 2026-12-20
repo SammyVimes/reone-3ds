@@ -39,8 +39,6 @@ set(TESTS_HEADERS
 
 set(TESTS_SOURCES
     ${TESTS_SOURCE_DIR}/audio/arbiter.cpp
-    ${TESTS_SOURCE_DIR}/audio/context.cpp
-    ${TESTS_SOURCE_DIR}/audio/mixer.cpp
     ${TESTS_SOURCE_DIR}/audio/format/mp3decoder.cpp
     ${TESTS_SOURCE_DIR}/audio/format/wavreader.cpp
     ${TESTS_SOURCE_DIR}/fixtures/audio.cpp
@@ -133,7 +131,6 @@ set(TESTS_SOURCES
     ${TESTS_SOURCE_DIR}/game/transitioncandidate.cpp
     ${TESTS_SOURCE_DIR}/game/turret.cpp
     ${TESTS_SOURCE_DIR}/graphics/aabb.cpp
-    ${TESTS_SOURCE_DIR}/graphics/context.cpp
     ${TESTS_SOURCE_DIR}/graphics/dxtutil.cpp
     ${TESTS_SOURCE_DIR}/graphics/format/bwmreader.cpp
     ${TESTS_SOURCE_DIR}/graphics/format/mdlmdxreader.cpp
@@ -251,7 +248,22 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 else()
     target_precompile_headers(tests PRIVATE ${CMAKE_SOURCE_DIR}/src/pch.h)
 endif()
-target_link_libraries(tests PRIVATE tools json GTest::gmock_main OpenAL::OpenAL)
+target_link_libraries(tests PRIVATE tools json GTest::gmock_main)
+
+if(AUDIO_BACKEND STREQUAL "OPENAL")
+    target_sources(tests PRIVATE audio/context.cpp audio/mixer.cpp)
+    target_link_libraries(tests PRIVATE OpenAL::OpenAL)
+elseif(AUDIO_BACKEND STREQUAL "NULL")
+    target_sources(tests PRIVATE audio/null.cpp)
+endif()
+
+if(GRAPHICS_BACKEND STREQUAL "OPENGL")
+    target_sources(tests PRIVATE graphics/context.cpp)
+    target_include_directories(tests PRIVATE ${GLAD_INCLUDE_DIR})
+    target_compile_definitions(tests PRIVATE R_TEST_SHADERPACK)
+elseif(GRAPHICS_BACKEND STREQUAL "NULL")
+    target_sources(tests PRIVATE graphics/null.cpp)
+endif()
 
 if(MSVC)
     target_compile_options(tests PRIVATE /bigobj)

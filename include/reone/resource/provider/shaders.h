@@ -56,7 +56,7 @@ public:
     }
 
     void init();
-    void deinit();
+    void deinit() { _inited = false; }
 
 private:
     graphics::GraphicsOptions &_graphicsOpt;
@@ -64,11 +64,6 @@ private:
     IResources &_resources;
 
     bool _inited {false};
-
-    std::map<std::string, ByteBuffer> _sourceResRefToData;
-
-    std::shared_ptr<graphics::Shader> initShader(graphics::ShaderType type, std::string resRef);
-    std::shared_ptr<graphics::ShaderProgram> initShaderProgram(std::vector<std::shared_ptr<graphics::Shader>> shaders);
 };
 
 } // namespace resource

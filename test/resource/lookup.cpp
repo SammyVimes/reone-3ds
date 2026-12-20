@@ -327,7 +327,11 @@ TEST_F(ResourceDirectorLookup, should_mount_global_locations_in_precedence_order
     // GLSL, so it is kept out of the game's resource list entirely. This used
     // to assert that chitin outranked it.
     EXPECT_EQ("chitin", find("a"));
+#ifdef R_TEST_SHADERPACK
     EXPECT_EQ("shaderpack", dataOf(_auxResources.find(ResourceId("a", ResType::Txt))));
+#else
+    EXPECT_FALSE(_auxResources.find(ResourceId("a", ResType::Txt)));
+#endif
 }
 
 TEST_F(ResourceDirectorLookup, should_mount_module_locations_over_global_and_clear_on_transition) {

@@ -18,11 +18,10 @@
 #include "engine.h"
 
 #include "SDL3/SDL.h"
-#ifndef R_NULL_GRAPHICS
-#include "backends/imgui_impl_opengl3.h"
-#endif
 #include "backends/imgui_impl_sdl3.h"
 #include "imgui.h"
+
+#include "imguirenderer.h"
 
 #include "reone/graphics/format/tgawriter.h"
 #include "reone/graphics/window.h"
@@ -79,16 +78,6 @@ static void imguiInit(bool systemCursor) {
     ImGui::GetStyle().FontScaleMain = 1.5f;
 }
 
-static void imguiInitWindow(Window &w) {
-#ifdef R_NULL_GRAPHICS
-    ImGui_ImplSDL3_InitForOther(w.sdlWindow());
-    ImGui::GetIO().Fonts->Build();
-#else
-    ImGui_ImplSDL3_InitForOpenGL(w.sdlWindow(), w.sdlContext());
-    ImGui_ImplOpenGL3_Init();
-#endif
-}
-
 static bool imguiHandle(SDL_Event &ev) {
     ImGuiIO &io = ImGui::GetIO();
     ImGui_ImplSDL3_ProcessEvent(&ev);
@@ -96,9 +85,7 @@ static bool imguiHandle(SDL_Event &ev) {
 }
 
 static void imguiNewFrame() {
-#ifndef R_NULL_GRAPHICS
-    ImGui_ImplOpenGL3_NewFrame();
-#endif
+    imguirenderer::newFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
 
@@ -110,15 +97,11 @@ static void imguiNewFrame() {
 
 static void imguiRender() {
     ImGui::Render();
-#ifndef R_NULL_GRAPHICS
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-#endif
+    imguirenderer::render();
 }
 
 static void imguiShutdown() {
-#ifndef R_NULL_GRAPHICS
-    ImGui_ImplOpenGL3_Shutdown();
-#endif
+    imguirenderer::shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
 }
@@ -143,7 +126,7 @@ void Engine::init() {
     _window->init();
 
     imguiInit(_options.graphics.systemCursor);
-    imguiInitWindow(*_window);
+    imguirenderer::init(_window->sdlWindow());
 
     _optionsView = _options.toView();
     GameProbe probe {_options.game.path};

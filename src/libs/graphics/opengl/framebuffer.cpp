@@ -15,6 +15,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "glad/gl.h"
+
 #include "reone/graphics/framebuffer.h"
 
 #include "reone/graphics/renderbuffer.h"
@@ -99,9 +101,9 @@ static GLenum getAttachmentGL(Framebuffer::Attachment attachment, int index = 0)
 void Framebuffer::attachTexture(const Texture &texture, Attachment attachment, int index) const {
     auto attachmentGL = getAttachmentGL(attachment, index);
     if (texture.isCubeMap() || texture.is2DArray()) {
-        glFramebufferTexture(GL_FRAMEBUFFER, attachmentGL, texture.nameGL(), 0);
+        glFramebufferTexture(GL_FRAMEBUFFER, attachmentGL, texture._nameGL, 0);
     } else if (texture.is2D()) {
-        glFramebufferTexture2D(GL_FRAMEBUFFER, attachmentGL, GL_TEXTURE_2D, texture.nameGL(), 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, attachmentGL, GL_TEXTURE_2D, texture._nameGL, 0);
     } else {
         throw NotImplementedException("Texture cannot be used as a framebuffer attachment");
     }
@@ -112,14 +114,14 @@ void Framebuffer::attachTextureLayer(const Texture &texture, int layer, int mip,
     glFramebufferTextureLayer(
         GL_FRAMEBUFFER,
         attachmentGL,
-        texture.nameGL(),
+        texture._nameGL,
         mip,
         layer);
 }
 
 void Framebuffer::attachRenderbuffer(const Renderbuffer &renderbuffer, Attachment attachment, int index) const {
     auto attachmentGL = getAttachmentGL(attachment, index);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, attachmentGL, GL_RENDERBUFFER, renderbuffer.nameGL());
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, attachmentGL, GL_RENDERBUFFER, renderbuffer._nameGL);
 }
 
 void Framebuffer::checkCompleteness() {

@@ -65,9 +65,6 @@
 #include <boost/noncopyable.hpp>
 #include <boost/program_options.hpp>
 
-#ifndef R_NULL_GRAPHICS
-#include "glad/gl.h"
-#endif
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_timer.h"
 

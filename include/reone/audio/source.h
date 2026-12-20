@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/audio/backend.h"
+
 namespace reone {
 
 namespace audio {
@@ -24,7 +26,7 @@ namespace audio {
 class AudioClip;
 class IPendingClip;
 
-class AudioSource : boost::noncopyable {
+class AudioSource : boost::noncopyable, private backend::AudioSourceState {
 public:
     AudioSource(std::shared_ptr<AudioClip> clip,
                 float gain = 1.0f,
@@ -108,8 +110,6 @@ public:
 
     bool isPlaying() const { return _playing; }
     bool isOwned() const { return _owned; }
-    /** The OpenAL source's name; 0 until init. */
-    uint32_t alSource() const { return _source; }
     /** Where the source plays; none for a 2D source. */
     const std::optional<glm::vec3> &position() const { return _position; }
     /** Whether the source plays its clip over and over. */
@@ -130,6 +130,8 @@ public:
     float duration() const;
 
 private:
+    friend struct BackendAccess;
+
     /** The clip; none while it is still being decoded. */
     std::shared_ptr<AudioClip> _stream;
     /** The clip still being decoded; none once it has come, or the source was stopped. */
@@ -148,17 +150,7 @@ private:
     /** Paused, or created paused, and not resumed since. */
     bool _paused {false};
 
-    std::vector<uint32_t> _buffers;
-    bool _streaming {false};
-    uint32_t _source {0};
-    int _nextFrame {0};
-    int _nextBuffer {0};
-
-    bool _playingDirty {false};
-    bool _positionDirty {false};
-
     void deinit();
-    /** Gives the clip to the OpenAL source: whole in one buffer, or the first frames queued. */
     void attachClip();
     /**
      * Takes the clip being decoded if it has come, and starts it unless the

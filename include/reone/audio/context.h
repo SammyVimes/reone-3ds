@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/audio/backend.h"
+
 #include "types.h"
 
 namespace reone {
@@ -106,7 +108,7 @@ public:
     virtual ReverbTier reverbTier() const = 0;
 };
 
-class Context : public IContext, boost::noncopyable {
+class Context : public IContext, boost::noncopyable, private backend::ContextState {
 public:
     ~Context() { deinit(); }
 
@@ -134,31 +136,12 @@ public:
     void setReverbOn(bool on) override;
     void setReverbSend(AudioSource &source, float gain) override;
     void stopDistanceAttenuation(AudioSource &source) override;
-    bool rendersObstruction() const override { return _obstructionFilter != 0; }
+    bool rendersObstruction() const override;
     void setObstruction(AudioSource &source, float obstruction) override;
     void setAirAbsorption(AudioSource &source, float factor) override;
 
 private:
-    /**
-     * OpenAL's device and context. They are held opaque so that this header
-     * needs no OpenAL, whose implementations name the two types differently.
-     */
-    void *_device {nullptr};
-    void *_context {nullptr};
-
     ReverbTier _reverbTier {ReverbTier::None};
-    /** See setReverbOn. */
-    bool _reverbOn {true};
-    /** The reverb effect and the slot that renders it; 0 at ReverbTier::None. */
-    uint32_t _reverbEffect {0};
-    uint32_t _reverbSlot {0};
-    /** The filter a reverb send carries its gain in. */
-    uint32_t _reverbSendFilter {0};
-    /** The filter an obstructed source's direct path goes through. */
-    uint32_t _obstructionFilter {0};
-    /** Each source can be given its own distance model. */
-    bool _sourceDistanceModels {false};
-
     glm::vec3 _listenerPosition {0.0f};
     glm::vec3 _listenerForward {0.0f};
     glm::vec3 _listenerUp {0.0f};

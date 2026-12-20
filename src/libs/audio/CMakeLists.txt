@@ -36,19 +36,16 @@ set(AUDIO_SOURCES
     ${AUDIO_SOURCE_DIR}/di/module.cpp
     ${AUDIO_SOURCE_DIR}/format/mp3decoder.cpp
     ${AUDIO_SOURCE_DIR}/format/wavreader.cpp
-    ${AUDIO_SOURCE_DIR}/mixer.cpp)
-
-if(NINTENDO_3DS)
-    list(APPEND AUDIO_SOURCES null/context.cpp null/source.cpp)
-else()
-    list(APPEND AUDIO_SOURCES context.cpp source.cpp)
-endif()
+    ${AUDIO_SOURCE_DIR}/mixer.cpp
+    ${AUDIO_SOURCE_DIR}/source.cpp
+    ${AUDIO_IMPL}/context.cpp
+    ${AUDIO_IMPL}/source.cpp)
 
 add_library(audio STATIC ${AUDIO_HEADERS} ${AUDIO_SOURCES} ${CLANG_FORMAT_PATH})
 set_target_properties(audio PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}$<$<CONFIG:Debug>:/debug>/lib)
 set_target_properties(audio PROPERTIES DEBUG_POSTFIX "d")
 target_precompile_headers(audio PRIVATE ${CMAKE_SOURCE_DIR}/src/pch.h)
 target_link_libraries(audio PRIVATE ${MAD_LIBRARY})
-if(NOT NINTENDO_3DS)
+if(AUDIO_BACKEND STREQUAL "OPENAL")
     target_link_libraries(audio PRIVATE OpenAL::OpenAL)
 endif()

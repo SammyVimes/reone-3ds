@@ -19,6 +19,8 @@
 
 namespace reone::audio {
 
+bool Context::rendersObstruction() const { return false; }
+
 void Context::init() {}
 void Context::deinit() {}
 

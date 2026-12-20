@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "reone/graphics/backend.h"
+
 #include "options.h"
 #include "types.h"
 
@@ -136,13 +138,15 @@ void withScissorRect(IContext &context, const glm::ivec2 &screenSize, const glm:
  */
 glm::vec2 screenPixelScale(const IContext &context, const glm::ivec2 &screenSize);
 
-class Context : public IContext, boost::noncopyable {
+class Context : public IContext, boost::noncopyable, private backend::ContextState {
 public:
     Context(GraphicsOptions &options) :
         _options(options) {
     }
 
     void init();
+    /** Bottom-up RGBA8 pixels for an SDL cursor, empty if unsupported. */
+    std::vector<uint8_t> readCursorPixels(Texture &texture);
 
     void clearColor(glm::vec4 color = glm::vec4(0.0f, 0.0f, 0.0f, 0.0f)) override;
     void clearDepth() override;
@@ -225,11 +229,6 @@ private:
 
     bool _inited {false};
 
-    std::optional<std::reference_wrapper<ShaderProgram>> _program;
-    std::optional<std::reference_wrapper<Framebuffer>> _readFramebuffer;
-    std::optional<std::reference_wrapper<Framebuffer>> _drawFramebuffer;
-    int _activeTexUnit {0};
-
     // States
 
     std::stack<glm::ivec4> _viewports;
@@ -238,11 +237,10 @@ private:
     std::stack<PolygonMode> _polygonModes;
     std::stack<FaceCullMode> _faceCullModes;
     std::stack<BlendMode> _blendModes;
-    /** The clips in force, each within the one before. */
-    std::stack<glm::ivec4> _scissors;
 
     // END States
 
+    glm::ivec4 initBackend();
     void withScissor(const glm::ivec4 &bounds, bool clear, const std::function<void()> &block);
 
     void setViewport(glm::ivec4 viewport);
