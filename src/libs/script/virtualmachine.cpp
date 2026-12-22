@@ -57,104 +57,117 @@ VirtualMachine::VirtualMachine(std::shared_ptr<ScriptProgram> program, std::uniq
     _program(std::move(program)) {
 }
 
-const std::unordered_map<InstructionType, VirtualMachine::Handler> &VirtualMachine::handlers() {
-    using enum InstructionType;
-    static const std::unordered_map<InstructionType, Handler> kHandlers {
-        {CPDOWNSP, &VirtualMachine::executeCPDOWNSP},
-        {RSADDI, &VirtualMachine::executeRSADDI},
-        {RSADDF, &VirtualMachine::executeRSADDF},
-        {RSADDS, &VirtualMachine::executeRSADDS},
-        {RSADDO, &VirtualMachine::executeRSADDO},
-        {RSADDEFF, &VirtualMachine::executeRSADDEFF},
-        {RSADDEVT, &VirtualMachine::executeRSADDEVT},
-        {RSADDLOC, &VirtualMachine::executeRSADDLOC},
-        {RSADDTAL, &VirtualMachine::executeRSADDTAL},
-        {CPTOPSP, &VirtualMachine::executeCPTOPSP},
-        {CONSTI, &VirtualMachine::executeCONSTI},
-        {CONSTF, &VirtualMachine::executeCONSTF},
-        {CONSTS, &VirtualMachine::executeCONSTS},
-        {CONSTO, &VirtualMachine::executeCONSTO},
-        {ACTION, &VirtualMachine::executeACTION},
-        {LOGANDII, &VirtualMachine::executeLOGANDII},
-        {LOGORII, &VirtualMachine::executeLOGORII},
-        {INCORII, &VirtualMachine::executeINCORII},
-        {EXCORII, &VirtualMachine::executeEXCORII},
-        {BOOLANDII, &VirtualMachine::executeBOOLANDII},
-        {EQUALII, &VirtualMachine::executeEQUALII},
-        {EQUALFF, &VirtualMachine::executeEQUALFF},
-        {EQUALSS, &VirtualMachine::executeEQUALSS},
-        {EQUALOO, &VirtualMachine::executeEQUALOO},
-        {EQUALTT, &VirtualMachine::executeEQUALTT},
-        {EQUALEFFEFF, &VirtualMachine::executeEQUALEFFEFF},
-        {EQUALEVTEVT, &VirtualMachine::executeEQUALEVTEVT},
-        {EQUALLOCLOC, &VirtualMachine::executeEQUALLOCLOC},
-        {EQUALTALTAL, &VirtualMachine::executeEQUALTALTAL},
-        {NEQUALII, &VirtualMachine::executeNEQUALII},
-        {NEQUALFF, &VirtualMachine::executeNEQUALFF},
-        {NEQUALSS, &VirtualMachine::executeNEQUALSS},
-        {NEQUALOO, &VirtualMachine::executeNEQUALOO},
-        {NEQUALTT, &VirtualMachine::executeNEQUALTT},
-        {NEQUALEFFEFF, &VirtualMachine::executeNEQUALEFFEFF},
-        {NEQUALEVTEVT, &VirtualMachine::executeNEQUALEVTEVT},
-        {NEQUALLOCLOC, &VirtualMachine::executeNEQUALLOCLOC},
-        {NEQUALTALTAL, &VirtualMachine::executeNEQUALTALTAL},
-        {GEQII, &VirtualMachine::executeGEQII},
-        {GEQFF, &VirtualMachine::executeGEQFF},
-        {GTII, &VirtualMachine::executeGTII},
-        {GTFF, &VirtualMachine::executeGTFF},
-        {LTII, &VirtualMachine::executeLTII},
-        {LTFF, &VirtualMachine::executeLTFF},
-        {LEQII, &VirtualMachine::executeLEQII},
-        {LEQFF, &VirtualMachine::executeLEQFF},
-        {SHLEFTII, &VirtualMachine::executeSHLEFTII},
-        {SHRIGHTII, &VirtualMachine::executeSHRIGHTII},
-        {USHRIGHTII, &VirtualMachine::executeUSHRIGHTII},
-        {ADDII, &VirtualMachine::executeADDII},
-        {ADDIF, &VirtualMachine::executeADDIF},
-        {ADDFI, &VirtualMachine::executeADDFI},
-        {ADDFF, &VirtualMachine::executeADDFF},
-        {ADDSS, &VirtualMachine::executeADDSS},
-        {ADDVV, &VirtualMachine::executeADDVV},
-        {SUBII, &VirtualMachine::executeSUBII},
-        {SUBIF, &VirtualMachine::executeSUBIF},
-        {SUBFI, &VirtualMachine::executeSUBFI},
-        {SUBFF, &VirtualMachine::executeSUBFF},
-        {SUBVV, &VirtualMachine::executeSUBVV},
-        {MULII, &VirtualMachine::executeMULII},
-        {MULIF, &VirtualMachine::executeMULIF},
-        {MULFI, &VirtualMachine::executeMULFI},
-        {MULFF, &VirtualMachine::executeMULFF},
-        {MULVF, &VirtualMachine::executeMULVF},
-        {MULFV, &VirtualMachine::executeMULFV},
-        {DIVII, &VirtualMachine::executeDIVII},
-        {DIVIF, &VirtualMachine::executeDIVIF},
-        {DIVFI, &VirtualMachine::executeDIVFI},
-        {DIVFF, &VirtualMachine::executeDIVFF},
-        {DIVVF, &VirtualMachine::executeDIVVF},
-        {DIVFV, &VirtualMachine::executeDIVFV},
-        {MODII, &VirtualMachine::executeMODII},
-        {NEGI, &VirtualMachine::executeNEGI},
-        {NEGF, &VirtualMachine::executeNEGF},
-        {MOVSP, &VirtualMachine::executeMOVSP},
-        {JMP, &VirtualMachine::executeJMP},
-        {JSR, &VirtualMachine::executeJSR},
-        {JZ, &VirtualMachine::executeJZ},
-        {RETN, &VirtualMachine::executeRETN},
-        {DESTRUCT, &VirtualMachine::executeDESTRUCT},
-        {NOTI, &VirtualMachine::executeNOTI},
-        {DECISP, &VirtualMachine::executeDECISP},
-        {INCISP, &VirtualMachine::executeINCISP},
-        {JNZ, &VirtualMachine::executeJNZ},
-        {CPDOWNBP, &VirtualMachine::executeCPDOWNBP},
-        {CPTOPBP, &VirtualMachine::executeCPTOPBP},
-        {DECIBP, &VirtualMachine::executeDECIBP},
-        {INCIBP, &VirtualMachine::executeINCIBP},
-        {SAVEBP, &VirtualMachine::executeSAVEBP},
-        {RESTOREBP, &VirtualMachine::executeRESTOREBP},
-        {STORE_STATE, &VirtualMachine::executeSTORE_STATE},
-        {NOP, &VirtualMachine::executeNOP},
-        {NOP2, &VirtualMachine::executeNOP}};
-    return kHandlers;
+bool VirtualMachine::dispatch(const Instruction &ins, std::vector<Variable> &args) {
+    // Let the compiler dispatch directly to each handler, without a hash
+    // lookup and an indirect member function call for every instruction.
+#define R_DISPATCH(op)        \
+    case InstructionType::op: \
+        execute##op(ins);     \
+        break;
+
+    switch (ins.type) {
+        R_DISPATCH(CPDOWNSP)
+        R_DISPATCH(RSADDI)
+        R_DISPATCH(RSADDF)
+        R_DISPATCH(RSADDS)
+        R_DISPATCH(RSADDO)
+        R_DISPATCH(RSADDEFF)
+        R_DISPATCH(RSADDEVT)
+        R_DISPATCH(RSADDLOC)
+        R_DISPATCH(RSADDTAL)
+        R_DISPATCH(CPTOPSP)
+        R_DISPATCH(CONSTI)
+        R_DISPATCH(CONSTF)
+        R_DISPATCH(CONSTS)
+        R_DISPATCH(CONSTO)
+        R_DISPATCH(LOGANDII)
+        R_DISPATCH(LOGORII)
+        R_DISPATCH(INCORII)
+        R_DISPATCH(EXCORII)
+        R_DISPATCH(BOOLANDII)
+        R_DISPATCH(EQUALII)
+        R_DISPATCH(EQUALFF)
+        R_DISPATCH(EQUALSS)
+        R_DISPATCH(EQUALOO)
+        R_DISPATCH(EQUALTT)
+        R_DISPATCH(EQUALEFFEFF)
+        R_DISPATCH(EQUALEVTEVT)
+        R_DISPATCH(EQUALLOCLOC)
+        R_DISPATCH(EQUALTALTAL)
+        R_DISPATCH(NEQUALII)
+        R_DISPATCH(NEQUALFF)
+        R_DISPATCH(NEQUALSS)
+        R_DISPATCH(NEQUALOO)
+        R_DISPATCH(NEQUALTT)
+        R_DISPATCH(NEQUALEFFEFF)
+        R_DISPATCH(NEQUALEVTEVT)
+        R_DISPATCH(NEQUALLOCLOC)
+        R_DISPATCH(NEQUALTALTAL)
+        R_DISPATCH(GEQII)
+        R_DISPATCH(GEQFF)
+        R_DISPATCH(GTII)
+        R_DISPATCH(GTFF)
+        R_DISPATCH(LTII)
+        R_DISPATCH(LTFF)
+        R_DISPATCH(LEQII)
+        R_DISPATCH(LEQFF)
+        R_DISPATCH(SHLEFTII)
+        R_DISPATCH(SHRIGHTII)
+        R_DISPATCH(USHRIGHTII)
+        R_DISPATCH(ADDII)
+        R_DISPATCH(ADDIF)
+        R_DISPATCH(ADDFI)
+        R_DISPATCH(ADDFF)
+        R_DISPATCH(ADDSS)
+        R_DISPATCH(ADDVV)
+        R_DISPATCH(SUBII)
+        R_DISPATCH(SUBIF)
+        R_DISPATCH(SUBFI)
+        R_DISPATCH(SUBFF)
+        R_DISPATCH(SUBVV)
+        R_DISPATCH(MULII)
+        R_DISPATCH(MULIF)
+        R_DISPATCH(MULFI)
+        R_DISPATCH(MULFF)
+        R_DISPATCH(MULVF)
+        R_DISPATCH(MULFV)
+        R_DISPATCH(DIVII)
+        R_DISPATCH(DIVIF)
+        R_DISPATCH(DIVFI)
+        R_DISPATCH(DIVFF)
+        R_DISPATCH(DIVVF)
+        R_DISPATCH(DIVFV)
+        R_DISPATCH(MODII)
+        R_DISPATCH(NEGI)
+        R_DISPATCH(NEGF)
+        R_DISPATCH(MOVSP)
+        R_DISPATCH(JMP)
+        R_DISPATCH(JSR)
+        R_DISPATCH(JZ)
+        R_DISPATCH(RETN)
+        R_DISPATCH(DESTRUCT)
+        R_DISPATCH(NOTI)
+        R_DISPATCH(DECISP)
+        R_DISPATCH(INCISP)
+        R_DISPATCH(JNZ)
+        R_DISPATCH(CPDOWNBP)
+        R_DISPATCH(CPTOPBP)
+        R_DISPATCH(DECIBP)
+        R_DISPATCH(INCIBP)
+        R_DISPATCH(SAVEBP)
+        R_DISPATCH(RESTOREBP)
+        R_DISPATCH(STORE_STATE)
+    case InstructionType::NOP2:
+        R_DISPATCH(NOP)
+    case InstructionType::ACTION:
+        executeACTION(ins, args);
+        args.clear();
+        break;
+    default:
+        return false;
+    }
+#undef R_DISPATCH
+    return true;
 }
 
 template <typename Iterator>
@@ -269,30 +282,33 @@ int VirtualMachine::execute(uint32_t insOff) {
         _waiting = true;
         return 0;
     }
-    const auto &knownHandlers = handlers();
+    size_t cursor = 0;
+    // Reuse storage across ACTION instructions within this run. Nested
+    // scripts have their own arguments and may use the same program.
+    std::vector<Variable> args;
     while (insOff < _program->length()) {
         if (++*_context->instructionsRun > kMaxInstructionsPerRun) {
             error(str(boost::format("Script '%s' stopped at %04x: too many instructions") % _program->name() % insOff),
                   LogChannel::Script);
             return 0;
         }
-        const Instruction &ins = _program->getInstruction(insOff);
-        const auto handler = knownHandlers.find(ins.type);
-
-        if (handler == knownHandlers.end()) {
-            error(str(boost::format("Instruction not implemented: %04x") % static_cast<int>(ins.type)), LogChannel::Script);
-            return 0;
-        }
+        const Instruction &ins = _program->fetchInstruction(insOff, cursor);
         _nextInstruction = ins.nextOffset;
         _tracing = Logger::instance.isEnabled(LogChannel::Script, LogSeverity::Trace);
 
+        bool implemented = true;
         bool halt = false;
         try {
-            (this->*handler->second)(ins);
+            implemented = dispatch(ins, args);
         } catch (const std::exception &ex) {
+            args.clear();
             error(str(boost::format("Script '%s' halted at %04x: %s") % _program->name() % insOff % ex.what()),
                   LogChannel::Script);
             halt = true;
+        }
+        if (!implemented) {
+            error(str(boost::format("Instruction not implemented: %04x") % static_cast<int>(ins.type)), LogChannel::Script);
+            return 0;
         }
 
         if (_tracing) {
@@ -428,7 +444,7 @@ void VirtualMachine::executeCONSTO(const Instruction &ins) {
     logResults(1);
 }
 
-void VirtualMachine::executeACTION(const Instruction &ins) {
+void VirtualMachine::executeACTION(const Instruction &ins, std::vector<Variable> &args) {
     // A context outside the game, as in ncsrun, has none.
     if (!_context->routines) {
         throw std::runtime_error(str(boost::format("No routines to run action %d") % ins.routine));
@@ -438,7 +454,9 @@ void VirtualMachine::executeACTION(const Instruction &ins) {
         throw std::invalid_argument("Too many routine arguments");
     }
 
-    std::vector<Variable> args;
+    if (ins.argCount > 0) {
+        args.reserve(ins.argCount);
+    }
     for (int i = 0; i < ins.argCount; ++i) {
         VariableType type = routine.getArgumentType(i);
         switch (type) {
@@ -459,11 +477,11 @@ void VirtualMachine::executeACTION(const Instruction &ins) {
         }
         default:
             logOperands(1);
-            Variable var(_stack.back());
-            if (var.type != type) {
+            // Copying an effect creates the value owned by the routine.
+            args.push_back(_stack.back());
+            if (args.back().type != type) {
                 throw std::runtime_error("Invalid argument variable type");
             }
-            args.push_back(std::move(var));
             _stack.pop_back();
             break;
         }

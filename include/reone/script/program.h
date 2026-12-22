@@ -95,6 +95,19 @@ public:
     void setLength(uint32_t length) { _length = length; }
 
 private:
+    friend class VirtualMachine;
+
+    // Each run has its own cursor. Byte offsets remain authoritative for
+    // jumps, saved states and programs assembled out of order. Duplicate
+    // offsets must still select the first instruction at that address.
+    const Instruction &fetchInstruction(uint32_t offset, size_t &cursor) const {
+        if (cursor >= _instructions.size() || _instructions[cursor].offset != offset ||
+            _instructions.size() != _insIdxByOffset.size()) {
+            cursor = _insIdxByOffset.find(offset)->second;
+        }
+        return _instructions[cursor++];
+    }
+
     std::string _name;
 
     uint32_t _length {13};

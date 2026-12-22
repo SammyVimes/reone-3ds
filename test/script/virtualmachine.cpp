@@ -17,6 +17,7 @@
 
 #include <gtest/gtest.h>
 
+#include "reone/script/enginetype.h"
 #include "reone/script/executioncontext.h"
 #include "reone/script/executionstate.h"
 #include "reone/script/program.h"
@@ -42,6 +43,102 @@ TEST(VirtualMachine, should_run_script_program__degenerate) {
 
     // then
     EXPECT_EQ(0, result);
+}
+
+TEST(VirtualMachine, should_follow_explicit_offsets_instead_of_storage_order) {
+    auto program = std::make_shared<ScriptProgram>("out_of_order");
+    auto first = Instruction::newCONSTI(3);
+    first.nextOffset = 25;
+    program->add(first);                       // 13
+    program->add(Instruction::newCONSTI(100)); // 19, skipped
+    program->add(Instruction::newCONSTI(4));   // 25
+    program->add(Instruction(InstructionType::NOP2));
+    program->add(Instruction(InstructionType::ADDII));
+    auto context = std::make_unique<ExecutionContext>();
+    auto count = context->instructionsRun = std::make_shared<int>(0);
+    VirtualMachine machine(program, std::move(context));
+
+    EXPECT_EQ(7, machine.run());
+    EXPECT_EQ(4, *count);
+    EXPECT_EQ(1, machine.getStackSize());
+}
+
+TEST(VirtualMachine, should_use_the_first_instruction_at_a_duplicate_offset) {
+    auto program = std::make_shared<ScriptProgram>("duplicate");
+    auto first = Instruction::newCONSTI(7);
+    first.offset = 15;
+    first.nextOffset = 27;
+    auto entry = Instruction(InstructionType::NOP);
+    entry.offset = 13;
+    auto duplicate = Instruction::newCONSTI(42);
+    duplicate.offset = first.offset;
+    duplicate.nextOffset = first.nextOffset;
+    program->add(first);
+    program->add(entry);
+    program->add(duplicate);
+
+    VirtualMachine machine(program, std::make_unique<ExecutionContext>());
+    EXPECT_EQ(7, machine.run());
+}
+
+TEST(VirtualMachine, should_resume_a_subroutine_after_a_yield_without_repeating_the_action) {
+    auto program = std::make_shared<ScriptProgram>("wait");
+    program->add(Instruction::newJSR(8));             // 13
+    program->add(Instruction(InstructionType::RETN)); // 19
+    program->add(Instruction::newACTION(0, 0));       // 21
+    program->add(Instruction::newCONSTI(42));         // 26
+    program->add(Instruction(InstructionType::RETN)); // 32
+    Routine wait("Wait", VariableType::Void, Variable::ofNull(), {}, [](const auto &, ExecutionContext &ctx) {
+        *ctx.yield = true;
+        return Variable::ofNull();
+    });
+    MockRoutines routines;
+    EXPECT_CALL(routines, get(0)).WillOnce(ReturnRef(wait));
+    auto context = std::make_unique<ExecutionContext>();
+    context->routines = &routines;
+    auto count = context->instructionsRun = std::make_shared<int>(0);
+    auto yield = context->yield = std::make_shared<bool>(false);
+    VirtualMachine machine(program, std::move(context));
+
+    EXPECT_EQ(0, machine.run());
+    ASSERT_TRUE(machine.isWaiting());
+    EXPECT_EQ(2, *count);
+    *yield = false;
+    EXPECT_EQ(42, machine.resume());
+    EXPECT_FALSE(machine.isWaiting());
+    EXPECT_EQ(5, *count);
+}
+
+TEST(VirtualMachine, should_copy_an_effect_for_one_call_and_release_it_before_the_next) {
+    struct Effect final : CopyableEngineType {
+        std::shared_ptr<EngineType> cloneForScript() const override { return std::make_shared<Effect>(); }
+        uint64_t scriptValueId() const override { return 1; }
+    };
+    auto program = std::make_shared<ScriptProgram>("effect");
+    program->add(Instruction::newACTION(0, 1));
+    program->add(Instruction::newACTION(1, 0));
+    auto original = std::make_shared<Effect>();
+    std::weak_ptr<EngineType> copy;
+    Routine use("Use", VariableType::Void, Variable::ofNull(), {VariableType::Effect}, [&](const auto &args, auto &) {
+        copy = args.at(0).engineType;
+        EXPECT_FALSE(copy.expired());
+        EXPECT_NE(original, copy.lock());
+        return Variable::ofNull();
+    });
+    Routine next("Next", VariableType::Int, Variable::ofInt(0), {}, [&](const auto &args, auto &) {
+        EXPECT_TRUE(args.empty());
+        EXPECT_TRUE(copy.expired());
+        return Variable::ofInt(42);
+    });
+    MockRoutines routines;
+    EXPECT_CALL(routines, get(0)).WillOnce(ReturnRef(use));
+    EXPECT_CALL(routines, get(1)).WillOnce(ReturnRef(next));
+    auto context = std::make_unique<ExecutionContext>();
+    context->routines = &routines;
+    VirtualMachine machine(program, std::move(context));
+    machine.stackPush(Variable::ofEffect(original));
+
+    EXPECT_EQ(42, machine.run());
 }
 
 TEST(VirtualMachine, should_run_script_program__boolean_logic) {

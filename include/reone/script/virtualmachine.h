@@ -59,8 +59,6 @@ public:
     void dump() const;
 
 private:
-    using Handler = void (VirtualMachine::*)(const Instruction &);
-
     std::shared_ptr<ScriptProgram> _program;
     std::unique_ptr<ExecutionContext> _context;
     std::vector<Variable> _stack;
@@ -80,8 +78,7 @@ private:
      */
     int execute(uint32_t insOff);
 
-    /** What runs each type of instruction, the same for every machine. */
-    static const std::unordered_map<InstructionType, Handler> &handlers();
+    bool dispatch(const Instruction &ins, std::vector<Variable> &args);
 
     int getIntFromStack();
     float getFloatFromStack();
@@ -135,7 +132,7 @@ private:
     R_INSTR_HANDLER(CONSTF)
     R_INSTR_HANDLER(CONSTS)
     R_INSTR_HANDLER(CONSTO)
-    R_INSTR_HANDLER(ACTION)
+    void executeACTION(const Instruction &ins, std::vector<Variable> &args);
     R_INSTR_HANDLER(LOGANDII)
     R_INSTR_HANDLER(LOGORII)
     R_INSTR_HANDLER(INCORII)
