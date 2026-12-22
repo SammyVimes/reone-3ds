@@ -82,20 +82,18 @@ Raycast Walkmesh::raycastAABB(
     float maxDistance,
     bool ignoreBackface) const {
 
-    // The boxes still to test. The room walkmeshes of both games have at most
-    // 15 waiting at once, and a deeper tree spills to the heap.
-    boost::container::small_vector<const AABB *, 16> aabbs {_rootAabb.get()};
+    // Descend the right branch first as before. Only the deferred left
+    // branches need space on the stack.
+    boost::container::small_vector<const AABB *, 16> pending;
+    const AABB *aabb = _rootAabb.get();
 
     glm::vec3 invDir = 1.0f / dir;
     Raycast minResult = {0};
     minResult.distance = FLT_MAX;
 
     bool foundFace = false;
-    while (!aabbs.empty()) {
-        const AABB *aabb = aabbs.back();
-        aabbs.pop_back();
-
-        // Test ray/face intersection for tree leafs
+    while (true) {
+        bool descend = true;
         if (aabb->faceIdx != -1) {
             foundFace = true;
             Raycast result = raycastFace(surfaces, getFace(aabb->faceIdx), origin, dir, maxDistance, ignoreBackface);
@@ -103,26 +101,28 @@ Raycast Walkmesh::raycastAABB(
                 if (!minResult.fail && minResult.distance == FLT_MAX) {
                     minResult.fail = result.fail;
                 }
-                continue;
-            }
-            if (result.distance < minResult.distance) {
+                descend = false;
+            } else if (result.distance < minResult.distance) {
                 minResult = result;
             }
         }
 
-        // Test ray/AABB intersection
+        // The box only gates descent. A leaf has no children to test.
+        const AABB *left = aabb->left.get();
+        const AABB *right = aabb->right.get();
         float distance = 0.0f;
-        if (!aabb->value.raycast(origin, invDir, maxDistance, distance)) {
+        if (descend && (left || right) && aabb->value.raycast(origin, invDir, maxDistance, distance)) {
+            if (left && right) {
+                pending.push_back(left);
+            }
+            aabb = right ? right : left;
             continue;
         }
-
-        // Find intersection with child AABB nodes
-        if (aabb->left) {
-            aabbs.push_back(aabb->left.get());
+        if (pending.empty()) {
+            break;
         }
-        if (aabb->right) {
-            aabbs.push_back(aabb->right.get());
-        }
+        aabb = pending.back();
+        pending.pop_back();
     }
 
     if (!foundFace) {

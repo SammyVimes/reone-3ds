@@ -340,7 +340,7 @@ bool hasFloorOverFloor(const Walkmesh &walkmesh) {
 
 // A level floor over the box from (-1, -1) to (1, 1) at height 0, with a box
 // tree over its two faces, as an area walkmesh has.
-void addTreeFloor(Walkmesh &walkmesh) {
+std::shared_ptr<Walkmesh::AABB> addTreeFloor(Walkmesh &walkmesh) {
     addFloor(walkmesh, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f);
     auto root = std::make_shared<Walkmesh::AABB>();
     root->value = AABB(glm::vec3(-1.0f, -1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f));
@@ -349,9 +349,55 @@ void addTreeFloor(Walkmesh &walkmesh) {
     root->right = std::make_shared<Walkmesh::AABB>();
     root->right->faceIdx = 1;
     walkmesh.setRootAABB(root);
+    return root;
 }
 
 } // namespace
+
+TEST(Walkmesh, raycast_keeps_the_first_equal_hit_and_the_first_failure_in_traversal_order) {
+    Walkmesh walkmesh;
+    addTreeFloor(walkmesh);
+    walkmesh.materials[1] = Walkmesh::kSurfaceMaterialCount + kWall;
+    const glm::vec3 origin(0.0f, 0.0f, -1.0f);
+    const glm::vec3 up(0.0f, 0.0f, 1.0f);
+
+    // Both faces meet the ray on the diagonal. The tree visits the right
+    // face first, even though the left one has the lower face number.
+    auto hit = walkmesh.raycast(kFloorsAndWalls, origin, up, 2.0f, false);
+    ASSERT_EQ(RAYCAST_OK, hit.fail);
+    EXPECT_EQ(1u, hit.face);
+    EXPECT_EQ(1.0f, hit.distance);
+    hit = walkmesh.raycast(kFloors, origin, up, 2.0f, false);
+    ASSERT_EQ(RAYCAST_OK, hit.fail);
+    EXPECT_EQ(0u, hit.face);
+    EXPECT_EQ(RAYCAST_NO_MATERIAL, walkmesh.raycast(kFloors, origin, up, 2.0f, true).fail);
+
+    // Without a tree the original face order wins instead.
+    walkmesh.setRootAABB(nullptr);
+    hit = walkmesh.raycast(kFloorsAndWalls, origin, up, 2.0f, false);
+    ASSERT_EQ(RAYCAST_OK, hit.fail);
+    EXPECT_EQ(0u, hit.face);
+    EXPECT_EQ(RAYCAST_FLIPPED_NORMAL, walkmesh.raycast(kFloors, origin, up, 2.0f, true).fail);
+}
+
+TEST(Walkmesh, raycast_returns_to_the_first_branch_after_a_deep_descent) {
+    Walkmesh walkmesh;
+    auto root = addTreeFloor(walkmesh);
+    walkmesh.materials[1] = kWall;
+    auto branch = root->right;
+    for (int i = 0; i < 32; ++i) {
+        branch->value = root->value;
+        branch->faceIdx = -1;
+        branch->left = std::make_shared<Walkmesh::AABB>();
+        branch->left->faceIdx = 1;
+        branch->right = std::make_shared<Walkmesh::AABB>();
+        branch = branch->right;
+    }
+    branch->faceIdx = 1;
+    const auto hit = walkmesh.raycast(kFloors, {0.5f, -0.5f, 1.0f}, {0.0f, 0.0f, -1.0f}, 2.0f, false);
+    ASSERT_EQ(RAYCAST_OK, hit.fail);
+    EXPECT_EQ(0u, hit.face);
+}
 
 TEST(Walkmesh, floors_meeting_only_at_a_wall_do_not_lie_one_over_the_other) {
     // given: a floor, a wall up from its edge and a floor on from the top of
